@@ -1,0 +1,81 @@
+name: Build Daybook Android app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Create the Capacitor project
+        run: |
+          mkdir app && cd app
+          cat > package.json <<'JSON'
+          {"name":"daybook-android","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^7.0.0","@capacitor/cli":"^7.0.0","@capacitor/core":"^7.0.0","@capacitor-firebase/authentication":"^7.0.0","firebase":"^11.0.0"}}
+          JSON
+          mkdir www
+          echo '<!doctype html><title>Daybook</title><p>Loading Daybook...</p>' > www/index.html
+          cat > capacitor.config.json <<'JSON'
+          {"appId":"dev.jmthawk14.daybook","appName":"Daybook","webDir":"www","server":{"url":"https://daybook.jmthawk14.workers.dev","allowNavigation":["daybook.jmthawk14.workers.dev","*.firebaseapp.com","*.googleapis.com","accounts.google.com"]},"android":{"backgroundColor":"#33323c"},"plugins":{"FirebaseAuthentication":{"skipNativeAuth":true,"providers":["google.com"]}}}
+          JSON
+          npm install --no-audit --no-fund
+          npx cap add android
+
+      - name: Add the Firebase file (needed for Google sign-in)
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GSJ" ]; then
+            printf '%s' "$GSJ" > app/android/app/google-services.json
+            echo "google-services.json added"
+          else
+            echo "No GOOGLE_SERVICES_JSON secret yet. Building without Google sign-in."
+          fi
+
+      - name: Use the Daybook icon
+        run: |
+          cd app/android/app/src/main/res
+          rm -rf mipmap-anydpi-v26
+          curl -fsSL https://daybook.jmthawk14.workers.dev/icons/icon-512.png -o /tmp/icon.png || echo "icon download failed, keeping default"
+          if [ -s /tmp/icon.png ]; then
+            for d in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
+              set -- $d
+              convert /tmp/icon.png -resize ${2}x${2} mipmap-$1/ic_launcher.png
+              cp mipmap-$1/ic_launcher.png mipmap-$1/ic_launcher_round.png
+              cp mipmap-$1/ic_launcher.png mipmap-$1/ic_launcher_foreground.png
+            done
+          fi
+
+      - name: Use the same signing key every time
+        env:
+          KS: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KS" ]; then echo "Missing DEBUG_KEYSTORE_BASE64 secret"; exit 1; fi
+          mkdir -p ~/.android
+          printf '%s' "$KS" | base64 -d > ~/.android/debug.keystore
+
+      - name: Build the APK
+        run: |
+          cd app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Publish the APK to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk Daybook-app.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Daybook-app.apk --title "Daybook app" --notes "Latest build of the Daybook Android app."

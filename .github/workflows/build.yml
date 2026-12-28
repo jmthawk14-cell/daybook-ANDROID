@@ -45,18 +45,20 @@ jobs:
           fi
 
       - name: Use the Daybook icon
+        continue-on-error: true
         run: |
           cd app/android/app/src/main/res
           rm -rf mipmap-anydpi-v26
-          curl -fsSL https://daybook.jmthawk14.workers.dev/icons/icon-512.png -o /tmp/icon.png || echo "icon download failed, keeping default"
-          if [ -s /tmp/icon.png ]; then
-            for d in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
-              set -- $d
-              convert /tmp/icon.png -resize ${2}x${2} mipmap-$1/ic_launcher.png
-              cp mipmap-$1/ic_launcher.png mipmap-$1/ic_launcher_round.png
-              cp mipmap-$1/ic_launcher.png mipmap-$1/ic_launcher_foreground.png
-            done
-          fi
+          curl -fsSL https://daybook.jmthawk14.workers.dev/icons/icon-512.png -o /tmp/icon.png
+          pip install pillow
+          python3 - <<'PY'
+          from PIL import Image
+          im = Image.open('/tmp/icon.png').convert('RGBA')
+          for d, n in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xxxhdpi', 192)]:
+              r = im.resize((n, n), Image.LANCZOS)
+              for f in ('ic_launcher', 'ic_launcher_round', 'ic_launcher_foreground'):
+                  r.save('mipmap-' + d + '/' + f + '.png')
+          PY
 
       - name: Use the same signing key every time
         env:

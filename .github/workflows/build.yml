@@ -23,7 +23,7 @@ jobs:
         run: |
           mkdir app && cd app
           cat > package.json <<'JSON'
-          {"name":"daybook-android","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^7.0.0","@capacitor/cli":"^7.0.0","@capacitor/core":"^7.0.0","@capacitor-firebase/authentication":"^7.0.0","firebase":"^11.0.0"}}
+          {"name":"daybook-android","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^7.0.0","@capacitor/cli":"^7.0.0","@capacitor/core":"^7.0.0"}}
           JSON
           mkdir www
           echo '<!doctype html><title>Daybook</title><p>Loading Daybook...</p>' > www/index.html
@@ -33,13 +33,16 @@ jobs:
           npm install --no-audit --no-fund
           npx cap add android
 
-      - name: Add the Firebase file (needed for Google sign-in)
+      - name: Add Google sign-in (only when the Firebase file secret exists)
         env:
           GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ -n "$GSJ" ]; then
-            printf '%s' "$GSJ" > app/android/app/google-services.json
-            echo "google-services.json added"
+            cd app
+            npm install --no-audit --no-fund @capacitor-firebase/authentication@^7.0.0 firebase@^11.0.0
+            npx cap sync android
+            printf '%s' "$GSJ" > android/app/google-services.json
+            echo "Google sign-in added"
           else
             echo "No GOOGLE_SERVICES_JSON secret yet. Building without Google sign-in."
           fi
@@ -74,11 +77,31 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
+      - name: Read the app's signing fingerprint
+        run: |
+          APK=app/android/app/build/outputs/apk/debug/app-debug.apk
+          FP=$(keytool -printcert -jarfile "$APK" 2>/dev/null | grep -i "SHA1:" | head -1 | sed 's/.*SHA1: *//')
+          if [ -z "$FP" ]; then
+            AS=$(ls -d $ANDROID_HOME/build-tools/*/apksigner 2>/dev/null | tail -1)
+            [ -n "$AS" ] && FP=$("$AS" verify --print-certs "$APK" 2>/dev/null | grep -i "SHA-1 digest" | head -1 | sed 's/.*: *//')
+          fi
+          echo "APK signing SHA-1: $FP"
+          echo "$FP" > fingerprint.txt
+          PK=$(grep -o 'package="[^"]*"' app/android/app/src/main/AndroidManifest.xml | head -1)
+          echo "Manifest: $PK"
+          if [ -f app/android/app/google-services.json ]; then
+            echo "google-services.json package names:"; grep -o '"package_name": *"[^"]*"' app/android/app/google-services.json | sort -u
+            echo "google-services.json certificate hashes:"; grep -o '"certificate_hash": *"[^"]*"' app/android/app/google-services.json | sort -u
+          else
+            echo "No google-services.json in the build"
+          fi
+
       - name: Publish the APK to Releases
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           cp app/android/app/build/outputs/apk/debug/app-debug.apk Daybook-app.apk
+          FP=$(cat fingerprint.txt)
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Daybook-app.apk --target main --title "Daybook app" --notes "Latest build of the Daybook Android app."
+          gh release create latest Daybook-app.apk --target main --title "Daybook app" --notes "Latest build of the Daybook Android app. Signing SHA-1: $FP"

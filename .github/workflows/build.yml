@@ -23,7 +23,7 @@ jobs:
         run: |
           mkdir app && cd app
           cat > package.json <<'JSON'
-          {"name":"daybook-android","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^7.0.0","@capacitor/cli":"^7.0.0","@capacitor/core":"^7.0.0"}}
+          {"name":"daybook-android","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^7.0.0","@capacitor/app":"^7.0.0","@capacitor/cli":"^7.0.0","@capacitor/core":"^7.0.0"}}
           JSON
           mkdir www
           echo '<!doctype html><title>Daybook</title><p>Loading Daybook...</p>' > www/index.html

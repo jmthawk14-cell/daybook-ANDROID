@@ -63,6 +63,28 @@ jobs:
                   r.save('mipmap-' + d + '/' + f + '.png')
           PY
 
+      - name: Hide the native scroll bar
+        run: |
+          f=$(find app/android/app/src/main/java -name MainActivity.java | head -1)
+          echo "Patching $f"
+          cat > "$f" <<'JAVA'
+          package dev.jmthawk14.daybook;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onStart() {
+              super.onStart();
+              try {
+                getBridge().getWebView().setVerticalScrollBarEnabled(false);
+                getBridge().getWebView().setHorizontalScrollBarEnabled(false);
+              } catch (Exception e) {}
+            }
+          }
+          JAVA
+
       - name: Use the same signing key every time
         env:
           KS: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}

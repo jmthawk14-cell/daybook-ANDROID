@@ -92,6 +92,9 @@ jobs:
           if [ -z "$KS" ]; then echo "Missing DEBUG_KEYSTORE_BASE64 secret"; exit 1; fi
           mkdir -p ~/.android
           printf '%s' "$KS" | base64 -d > ~/.android/debug.keystore
+          echo "Keystore file size: $(wc -c < ~/.android/debug.keystore) bytes"
+          echo "Keystore SHA-1 (from your secret):"
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey 2>&1 | grep -E "SHA1:|Alias name|error|Exception" || true
 
       - name: Build the APK
         run: |

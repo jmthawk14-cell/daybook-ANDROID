@@ -96,6 +96,23 @@ jobs:
           echo "Keystore SHA-1 (from your secret):"
           keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey 2>&1 | grep -E "SHA1:|Alias name|error|Exception" || true
 
+      - name: Tell Gradle to sign with that exact key
+        run: |
+          cat >> app/android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile file(System.getProperty("user.home") + "/.android/debug.keystore")
+                      storePassword "android"
+                      keyAlias "androiddebugkey"
+                      keyPassword "android"
+                  }
+              }
+          }
+          GRADLE
+          tail -14 app/android/app/build.gradle
+
       - name: Build the APK
         run: |
           cd app/android

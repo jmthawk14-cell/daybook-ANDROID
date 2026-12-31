@@ -338,7 +338,7 @@ jobs:
           cat > app/android/app/src/main/res/xml/daybook_a11y.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
           <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
               android:accessibilityFeedbackType="feedbackGeneric"
               android:accessibilityFlags="flagReportViewIds"
               android:canRetrieveWindowContent="true"
@@ -391,6 +391,7 @@ jobs:
             private JSONArray blockItems = new JSONArray();
             private int blockOff = 0;
             private long lastBlock = 0;
+            private boolean evTab = false;
             private long firstBlock = 0;
             private int tries = 0;
             private long lastPkgCheck = 0;
@@ -522,7 +523,8 @@ jobs:
               return false;
             }
 
-            private void tryBlock(String ruleId, String pkg, long now) {
+            private void tryBlock(String ruleId, String pkg, long now, boolean scroll) {
+              if (ruleId != null && !evTab && !scroll) return;
               loadBlock();
               for (int i = 0; i < blockItems.length(); i++) {
                 try {
@@ -539,14 +541,14 @@ jobs:
 
             private void doBlock(final String label, String mode) {
               long now = System.currentTimeMillis();
-              if (now - lastBlock < 1200) return;
+              if (now - lastBlock < 800) return;
               lastBlock = now;
               if (now - firstBlock > 6000) {
                 tries = 0;
                 firstBlock = now;
               }
               tries++;
-              performGlobalAction(tries >= 3 ? GLOBAL_ACTION_HOME : GLOBAL_ACTION_BACK);
+              performGlobalAction(GLOBAL_ACTION_HOME);
               final String msg = label + (mode.equals("limit") ? " limit reached. Blocked by Daybook" : " is blocked by Daybook");
               new Handler(Looper.getMainLooper()).post(new Runnable() {
                 public void run() {
@@ -610,6 +612,7 @@ jobs:
 
             private String evaluate(AccessibilityNodeInfo root, String pkg, long now) {
               String found = null;
+              boolean tabHit = false;
               ArrayDeque<AccessibilityNodeInfo> q = new ArrayDeque<AccessibilityNodeInfo>();
               q.add(root);
               int count = 0;
@@ -650,6 +653,19 @@ jobs:
                     } catch (Exception e) {}
                   }
                 }
+                if (found != null && !tabHit) {
+                  try {
+                    for (int i = 0; i < rules.length(); i++) {
+                      JSONObject r = rules.getJSONObject(i);
+                      if (!found.equals(r.getString("id"))) continue;
+                      JSONArray ms = r.getJSONArray("match");
+                      for (int j = 0; j < ms.length(); j++) {
+                        JSONObject m = ms.getJSONObject(j);
+                        if (m.optInt("sel", 0) == 1 && matchNode(m, id, desc, sel)) tabHit = true;
+                      }
+                    }
+                  } catch (Exception e) {}
+                }
                 int cc = 0;
                 try {
                   cc = n.getChildCount();
@@ -661,6 +677,7 @@ jobs:
                   } catch (Exception e) {}
                 }
               }
+              evTab = tabHit;
               return found;
             }
 
@@ -681,7 +698,11 @@ jobs:
                 loadRules();
                 if (now - lastPkgCheck > 700) {
                   lastPkgCheck = now;
-                  tryBlock(null, pkg, now);
+                  tryBlock(null, pkg, now, false);
+                }
+                if (type == AccessibilityEvent.TYPE_VIEW_SCROLLED && pkg.equals(curPkg) && openRule != null) {
+                  tryBlock(openRule, pkg, now, true);
+                  return;
                 }
                 if (!rulePkgs.contains(pkg)) return;
                 if (curPkg.length() == 0) curPkg = pkg;
@@ -700,7 +721,7 @@ jobs:
                     root.recycle();
                   } catch (Exception e) {}
                 }
-                if (active != null) tryBlock(active, pkg, now);
+                if (active != null) tryBlock(active, pkg, now, false);
                 String cur = openRule;
                 boolean changed = active == null ? cur != null : !active.equals(cur);
                 if (changed) {

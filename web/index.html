@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798697826;</script>
+<script>window.DAYBOOK_BUILD=1798698579;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -902,6 +902,11 @@ html.rec #tour .tcard{top:calc(14px + var(--rb))}
 .rvp i{display:block;height:100%;background:var(--item)}
 .rvr b{flex:none;min-width:40px;text-align:right;font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
 .stc{margin-top:6px}
+.rvnav{display:flex;align-items:center;gap:8px;margin-top:22px}
+.rvar{width:40px;height:40px;flex:none;border-radius:50%;background:var(--surf);color:var(--ink);border:1px solid var(--edge);font-size:24px;line-height:1;padding:0 0 3px}
+.rvar:disabled{opacity:.3}
+.rvlab{position:relative;display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:20px;background:var(--surf);color:var(--ink);border:1px solid var(--edge);font-size:14px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.rvlab input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .rvday{display:flex;gap:8px;align-items:center;margin-top:14px}.rvday input{flex:1;min-width:0;background:var(--item);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:9px 10px;font:inherit;font-size:14px}.rvday .pill{min-width:40px}
 .stn{font-size:34px;font-weight:300;letter-spacing:-.01em;margin-top:8px;font-variant-numeric:tabular-nums}
 .sts{font-size:13px;color:var(--mute);margin-top:2px}
@@ -2647,12 +2652,13 @@ function vReview(mode){
     var lb=mo?((dn%5===1||d===b)?dn:''):pk(d).toLocaleDateString('en-US',{weekday:'narrow'});
     return '<div class="rvd'+(d===TODAY?' now':'')+(d>TODAY?' fut':'')+'"><span class="rvb"><i style="height:'+Math.max(p,4)+'%"></i></span><span class="rvl">'+lb+'</span></div>';
   }).join('');
-  var segs=[['td','Today'],['dy','Pick day'],['w7','7 days'],['wk','Week'],['mo','Month']].map(function(x){return '<button class="'+(R.r===x[0]?'on':'')+'" data-act="rrange" data-s="'+x[0]+'">'+x[1]+'</button>'}).join('');
+  var segs=[['td','Today'],['w7','7 days'],['wk','Week'],['mo','Month']].map(function(x){return '<button class="'+(R.r===x[0]?'on':'')+'" data-act="rrange" data-s="'+x[0]+'">'+x[1]+'</button>'}).join('');
   var fsegs=[['both','Both'],['hab','Habits'],['task','Tasks']].map(function(x){return '<button class="'+(F===x[0]?'on':'')+'" data-act="rfil" data-s="'+x[0]+'">'+x[1]+'</button>'}).join('');
   var sub=R.r==='w7'||single?'':' <span style="letter-spacing:0;text-transform:none">'+short(a)+' to '+short(b)+'</span>';
-  var dayrow=(R.r==='dy'?'<div class="rvday"><button class="pill sm" data-act="rday-step" data-d="-1" aria-label="Previous day">&lsaquo;</button><input type="date" id="rvdate" data-rday value="'+D+'" max="'+TODAY+'" aria-label="Pick a day"><button class="pill sm" data-act="rday-step" data-d="1" aria-label="Next day"'+(D>=TODAY?' disabled':'')+'>&rsaquo;</button></div>':'');
-  if(mode==='st'){setTimeout(stLoad,0);return '<div class="rv"><div class="seg sm rvseg" style="margin-top:22px">'+segs+'</div>'+dayrow+'<div class="eyebrow" style="margin-top:22px">'+(R.r==='dy'?short(R.a):R.lab+(R.r==='w7'||R.r==='td'?'':' <span style="letter-spacing:0;text-transform:none">'+short(a)+' to '+short(b)+'</span>'))+'</div>'+stHtml(R)+'</div>'}
-  var out='<div class="rv"><div class="seg sm rvseg" style="margin-top:22px">'+segs+'</div><div class="seg sm rvseg rvf">'+fsegs+'</div>'+dayrow+'<div class="eyebrow" style="margin-top:22px">'+(a0>a&&a0<=e?'Since '+short(a0):(R.r==='dy'?'':R.lab))+sub+'</div><div class="tbig">'+score+'%</div><div class="rvv">'+verdict+'</div>'+(single?'':'<div class="rvbars'+(mo?' mo':'')+'" style="grid-template-columns:repeat('+n+',1fr)">'+bars+'</div>');
+  var dlab=D===TODAY?'Today':pk(D).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  var navrow=single?'<div class="rvnav"><button class="rvar" data-act="rday-step" data-d="-1" aria-label="Previous day">&lsaquo;</button><label class="rvlab"><span>'+dlab+'</span><input type="date" id="rvdate" data-rday value="'+D+'" max="'+TODAY+'" aria-label="Pick a day"></label><button class="rvar" data-act="rday-step" data-d="1" aria-label="Next day"'+(D>=TODAY?' disabled':'')+'>&rsaquo;</button></div>':'';
+  if(mode==='st'){setTimeout(stLoad,0);return '<div class="rv"><div class="seg sm rvseg" style="margin-top:22px">'+segs+'</div>'+(single?navrow:'<div class="eyebrow" style="margin-top:22px">'+R.lab+(R.r==='w7'?'':' <span style="letter-spacing:0;text-transform:none">'+short(a)+' to '+short(b)+'</span>')+'</div>')+stHtml(R)+'</div>'}
+  var out='<div class="rv"><div class="seg sm rvseg" style="margin-top:22px">'+segs+'</div><div class="seg sm rvseg rvf">'+fsegs+'</div>'+(single?navrow:'<div class="eyebrow" style="margin-top:22px">'+(a0>a&&a0<=e?'Since '+short(a0):R.lab)+sub+'</div>')+'<div class="tbig">'+score+'%</div><div class="rvv">'+verdict+'</div>'+(single?'':'<div class="rvbars'+(mo?' mo':'')+'" style="grid-template-columns:repeat('+n+',1fr)">'+bars+'</div>');
   if(single){
     if(F!=='task')out+='<div class="rvh">Habits</div>'+(H.length?H.map(function(h){var f=habFracOn(h,D),pc=Math.round(f*100);return '<div class="rvr"><span class="rvt">'+esc(h.name)+'</span><span class="rvp"><i style="width:'+pc+'%"></i></span><b>'+pc+'%</b></div>'}).join(''):'<p class="rvn">No habits yet.</p>');
     if(F!=='hab'){
@@ -5853,7 +5859,7 @@ document.addEventListener('click',function(e){
   else if(a==='open-weather'){ui.sheet='weather';sheetRender();if(STANDALONE&&P.loc&&!WX.data)wxLoad(true)}
   else if(a==='sheet-close'){closeSheet()}
   else if(a==='open-sync'){ui.sheet='sync';sheetRender()}
-  else if(a==='rday-step'){var nd=addDays(ui.rday||TODAY,+el.dataset.d);if(nd<=TODAY){ui.rday=nd;render()}}
+  else if(a==='rday-step'){var nd=addDays(ui.rrange==='dy'&&ui.rday?ui.rday:TODAY,+el.dataset.d);if(nd<=TODAY){if(nd===TODAY)ui.rrange='td';else{ui.rrange='dy';ui.rday=nd}render()}}
   else if(a==='review-open'){if(ui.view==='review'){ui.view=ui.rvprev&&ui.rvprev!=='review'?ui.rvprev:'today'}else{ui.rvprev=ui.view;ui.view='review'}render();window.scrollTo(0,0)}
   else if(a==='rvtab'){ui.rvtab=el.dataset.s;render()}
   else if(a==='st-retry'){ST.err=0;stLoad();stDraw()}
@@ -6034,7 +6040,7 @@ if(t&&t.dataset&&t.dataset.impin!==undefined){ui.impv=t.value;var isu=document.g
 if(t&&t.dataset&&t.dataset.rstin!==undefined){ui.rstv=t.value;var rg=document.getElementById('rstgo');if(rg)rg.disabled=t.value.trim().toUpperCase()!=='RESET'}
 if(t&&t.dataset&&t.dataset.tnote){var tr=S.trades.find(function(x){return x.id===t.dataset.tnote});if(tr){var nv=t.value.trim();if(nv)tr.n=t.value.slice(0,2000);else delete tr.n;clearTimeout(tnT);tnT=setTimeout(tnSave,600)}}
 if(t&&t.hasAttribute&&t.hasAttribute('data-pline')){var lv=t.value.trim().slice(0,60);if(lv)P.line=lv;else delete P.line;savePrefs();var ll=document.getElementById('lockline');if(ll)ll.textContent=lockLine()}if(t&&t.hasAttribute&&t.hasAttribute('data-pname')){var v=t.value.trim().slice(0,30);if(v)P.name=v;else delete P.name;savePrefs();var h=document.querySelector('.hello');if(h&&h.firstChild&&h.firstChild.nodeType===3)h.firstChild.nodeValue=plainGreet()}});
-document.addEventListener('change',function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-rday')&&t.value&&t.value<=TODAY&&+t.value.slice(0,4)>=2000){ui.rday=t.value;render()}});
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-rday')&&t.value&&t.value<=TODAY&&+t.value.slice(0,4)>=2000){if(t.value===TODAY)ui.rrange='td';else{ui.rrange='dy';ui.rday=t.value}render()}});
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.th)setTheme(t.dataset.th,t.value)});
 function hexNorm(v){v=String(v||'').trim().toLowerCase();if(v[0]!=='#')v='#'+v;if(/^#[0-9a-f]{3}$/.test(v))v='#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3];return v}
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.hx){var h=hexNorm(t.value),ok=okHex(h)&&t.value.replace('#','').length>=3;t.classList.toggle('bad',!okHex(h));if(okHex(h)&&t.value.replace('#','').length===6)setTheme(t.dataset.hx,h)}});

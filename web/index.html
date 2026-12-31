@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798729034;</script>
+<script>window.DAYBOOK_BUILD=1798730645;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -937,6 +937,8 @@ html.rec #tour .tcard{top:calc(14px + var(--rb))}
 .rvr b{flex:none;min-width:40px;text-align:right;font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
 .stc{margin-top:6px}
 .strows{margin-top:16px}
+.stsub{opacity:.85}.stsub .rvt{padding-left:14px}
+.stdbg{white-space:pre-wrap;font:12px/1.5 ui-monospace,monospace;background:var(--surf);border-radius:8px;padding:10px;margin-top:10px;max-height:200px;overflow:auto;color:var(--mute)}
 .rvnav{display:flex;align-items:center;gap:8px;margin-top:22px;margin-bottom:14px}
 .rvar{width:40px;height:40px;flex:none;border-radius:50%;background:var(--surf);color:var(--ink);border:1px solid var(--edge);font-size:24px;line-height:1;padding:0 0 3px}
 .rvar:disabled{opacity:.3}
@@ -2638,7 +2640,7 @@ var ST={ok:null,data:null,key:'',err:0,busy:false};
 function stPlug(){try{if(window.__stp)return window.__stp;var C=window.Capacitor;if(!C)return null;var p=null;if(C.Plugins&&C.Plugins.ScreenTime)p=C.Plugins.ScreenTime;else if(C.registerPlugin)p=C.registerPlugin('ScreenTime');if(p&&p.hasAccess){window.__stp=p;return p}return null}catch(e){return null}}
 function stDbg(){try{var C=window.Capacitor||{};return 'platform '+(C.getPlatform?C.getPlatform():'?')+', native '+(C.isNativePlatform?C.isNativePlatform():'?')+', register '+(typeof C.registerPlugin)}catch(e){return 'unknown'}}
 function stFmt(ms){var m=Math.round(ms/60000),h=Math.floor(m/60);return h?h+'h '+(m%60)+'m':m+'m'}
-function stKey(R){return R.a+'|'+R.b+'|'+Math.round(dayOff()/60000)+'|'+(P.bed||'')+'|'+(P.wake||'')+'|'+(P.stTrack||[]).join(',')}
+function stKey(R){return R.a+'|'+R.b+'|'+Math.round(dayOff()/60000)+'|'+(P.bed||'')+'|'+(P.wake||'')+'|'+(P.stTrack||[]).join(',')+'|'+(P.stSect||[]).join(',')}
 function stMin(v){return v&&/^\d\d:\d\d$/.test(v)?+v.slice(0,2)*60+ +v.slice(3,5):-1}
 function stHtml(R){
   if(!isLock())return '';
@@ -2660,8 +2662,10 @@ function stHtml(R){
     o+='<div class="strows">';
     if(ST.data.night)o+='<div class="rvr"><span class="rvt">Night screen time</span><b>'+val(nt)+sfx+'</b></div>';
     else o+='<p class="rvn">Set your wake up and bed times in Your day to see night screen time, the phone use between bedtime and waking.</p>';
-    if((P.stTrack||[]).length)o+='<div class="rvr"><span class="rvt">'+esc(P.stTrackName||'Doom scrolling')+'</span><b>'+val(tk)+sfx+'</b></div>';
-    o+='</div><div style="margin-top:12px"><button class="pill ghost sm" data-act="st-track">'+((P.stTrack||[]).length?'Edit tracked apps':'Track apps like Instagram')+'</button></div>';
+    var hasT=(P.stTrack||[]).length||(P.stSect||[]).length;
+    if(hasT)o+='<div class="rvr"><span class="rvt">'+esc(P.stTrackName||'Doom scrolling')+'</span><b>'+val(tk)+sfx+'</b></div>';
+    (P.stSect||[]).forEach(function(id){var r=stRule(id);if(r&&ST.data.secm)o+='<div class="rvr stsub"><span class="rvt">'+esc(r.label)+'</span><b>'+val(ST.data.secm[id]||0)+sfx+'</b></div>'});
+    o+='</div><div style="margin-top:12px"><button class="pill ghost sm" data-act="st-track">'+((P.stTrack||[]).length||(P.stSect||[]).length?'Edit what counts':'Track apps and Reels')+'</button></div>';
     var ap=(ST.data.apps||[]).slice(0,6),am=1;ap.forEach(function(x){if(x.ms>am)am=x.ms});
     if(ap.length)o+='<div class="rvh" style="margin-top:16px">Most used'+(single?'':' in this range')+'</div>'+ap.map(function(x){return '<div class="rvr"><span class="rvt">'+esc(x.name)+'</span><span class="rvp"><i style="width:'+Math.round(x.ms/am*100)+'%"></i></span><b>'+stFmt(x.ms)+'</b></div>'}).join('');
     else if(tot<60000)o+='<p class="rvn">No phone use recorded for this range. Android only keeps about a week or two of history.</p>';
@@ -2670,9 +2674,15 @@ function stHtml(R){
   return '<div class="stc" id="stbox">'+o+'</div>';
 }
 function stDraw(){var b=document.getElementById('stbox');if(!b)return;var t=document.createElement('div');t.innerHTML=stHtml();if(t.firstChild)b.innerHTML=t.firstChild.innerHTML}
-var STR={raw:null,at:0};
+var STR={raw:null,at:0,secs:null};
+var STRL=[
+ {id:'ig_reels',pkg:'com.instagram.android',label:'Instagram Reels',match:[{idHas:'clips_tab',sel:1},{idHas:'clips_viewer'},{descIs:'Reels',sel:1}]},
+ {id:'yt_shorts',pkg:'com.google.android.youtube',label:'YouTube Shorts',match:[{idHas:'reel_recycler'},{idHas:'reel_player_page_container'},{idHas:'reel_watch'}]},
+ {id:'fb_reels',pkg:'com.facebook.katana',label:'Facebook Reels',match:[{descIs:'Reels',sel:1}]}
+];
+function stRule(id){return STRL.find(function(r){return r.id===id})}
 function stBnd(d,off){var q=d.split('-').map(Number);return new Date(q[0],q[1]-1,q[2],Math.floor(off/60),off%60,0,0).getTime()}
-function stCalc(raw,R){
+function stCalc(raw,R,secs){
   var off=Math.round(dayOff()/60000),days=[],i;
   for(i=30;i>=0;i--)days.push(addDays(TODAY,-i));
   var bs=days.map(function(d){return stBnd(d,off)});bs.push(stBnd(addDays(TODAY,1),off));
@@ -2687,6 +2697,8 @@ function stCalc(raw,R){
   if(cur!==null)sess.push([cur,cs,raw.now||Date.now()]);
   var wm=stMin(P.wake),bm=stMin(P.bed),nOn=wm>=0&&bm>=0&&wm!==bm,nOff=nOn?((bm-wm+1440)%1440)*60000:0;
   var trk={};(P.stTrack||[]).forEach(function(k){trk[k]=1});
+  var sel={};(P.stSect||[]).forEach(function(k){sel[k]=1});
+  var secm={};STRL.forEach(function(r){secm[r.id]=0});
   var cap=6*3600000,dm=days.map(function(){return 0}),dnm=days.map(function(){return 0}),dtm=days.map(function(){return 0}),ap={},pool={};
   sess.forEach(function(x){
     if(skip[x[0]])return;
@@ -2697,23 +2709,40 @@ function stCalc(raw,R){
       if(nOn){var nlo=Math.max(x[1],bs[k]+nOff),nhi=Math.min(e0,bs[k+1]);if(nhi>nlo)dnm[k]+=nhi-nlo}
     }
   });
-  return {night:nOn,pool:Object.keys(pool).filter(function(k){return pool[k]>=60000}).sort(function(a,b){return pool[b]-pool[a]}).slice(0,40).map(function(k){return {pkg:k,name:(raw.names||{})[k]||k,ms:pool[k]}}),days:days.map(function(d,k){return {date:d,ms:dm[k],night:dnm[k],trk:dtm[k]}}),
+  (secs&&secs.segs||[]).forEach(function(g){
+    var r=stRule(g[0]);if(!r)return;
+    for(var k=0;k<days.length;k++){
+      var lo=Math.max(g[1],bs[k]),hi=Math.min(g[2],bs[k+1]);
+      if(hi>lo){
+        if(days[k]>=R.a&&days[k]<=R.b)secm[g[0]]+=hi-lo;
+        if(sel[g[0]]&&!trk[r.pkg])dtm[k]+=hi-lo;
+      }
+    }
+  });
+  return {night:nOn,secm:secm,pool:Object.keys(pool).filter(function(k){return pool[k]>=60000}).sort(function(a,b){return pool[b]-pool[a]}).slice(0,40).map(function(k){return {pkg:k,name:(raw.names||{})[k]||k,ms:pool[k]}}),days:days.map(function(d,k){return {date:d,ms:dm[k],night:dnm[k],trk:dtm[k]}}),
     apps:Object.keys(ap).filter(function(k){return ap[k]>=60000}).sort(function(a,b){return ap[b]-ap[a]}).slice(0,8).map(function(k){return {pkg:k,name:(raw.names||{})[k]||k,ms:ap[k]}})};
 }
 function stLoad(){
   var pl=stPlug();if(!pl||ST.busy||ST.err||!isLock())return;
   var R=rvRange(),k=stKey(R);
   if(ST.key===k&&ST.data&&ST.ok)return;
-  if(STR.raw&&ST.ok&&Date.now()-STR.at<30000){ST.data=stCalc(STR.raw,R);ST.key=k;stDraw();return}
+  if(STR.raw&&ST.ok&&Date.now()-STR.at<30000){ST.data=stCalc(STR.raw,R,STR.secs);ST.key=k;stDraw();return}
   ST.busy=true;
-  var done=function(){ST.busy=false;if(stKey(rvRange())!==k)stLoad();else stDraw()};
+  var done=function(){ST.busy=false;if(stKey(rvRange())!==k)stLoad();else{stDraw();if(ui.sheet==='sttrack')sheetRender()}};
   var oldWay=function(){return pl.getUsage({days:31,from:R.a,to:R.b,today:TODAY,offsetMin:Math.round(dayOff()/60000)}).then(function(u){ST.data=u;ST.key=k;done()})};
   pl.hasAccess().then(function(r){
     ST.ok=!!(r&&r.granted);
     if(!ST.ok){ST.busy=false;stDraw();return}
     var off=Math.round(dayOff()/60000);
     return pl.getEvents({from:stBnd(addDays(TODAY,-30),off)-86400000,to:Date.now()}).then(function(raw){
-      STR.raw=raw;STR.at=Date.now();ST.data=stCalc(raw,R);ST.key=k;done();
+      STR.raw=raw;STR.at=Date.now();
+      var fin=function(){ST.data=stCalc(raw,R,STR.secs);ST.key=k;done()};
+      var nop=function(){};
+      pl.setRules({rules:STRL}).then(nop,nop);
+      pl.a11yEnabled().then(function(e){ST.a11y=!!(e&&e.enabled)},function(){ST.a11y=null}).then(function(){
+        if(!ST.a11y){STR.secs=null;return fin()}
+        return pl.getSections({}).then(function(g){STR.secs=g;fin()},function(){STR.secs=null;fin()});
+      });
     },function(e){
       if(e&&(e.code==='UNIMPLEMENTED'||/not implemented/i.test(e.message||'')))return oldWay();
       throw e;
@@ -5153,12 +5182,25 @@ function shJPedit(){
 }
 function shStTrack(){
   var sel={};(P.stTrack||[]).forEach(function(k){sel[k]=1});
+  var ss={};(P.stSect||[]).forEach(function(k){ss[k]=1});
   var pool=(ST.data&&ST.data.pool)||[];
-  var out=shHead('Track apps')+'<p class="jpn">Pick the apps you want counted together, like Instagram or TikTok for doom scrolling. Android can tell which app is open but not which part of it, so this counts all time in the apps you pick.</p>'
-    +'<label class="eyebrow" for="stname" style="display:block">Name</label><input class="in" id="stname" data-stname data-keep value="'+esc(P.stTrackName||'Doom scrolling')+'" maxlength="40" autocomplete="off" style="margin:8px 0 16px;width:100%"><div class="jpl2">';
+  var out=shHead('Track apps')+'<p class="jpn">Everything you pick is added together under one name.</p>'
+    +'<label class="eyebrow" for="stname" style="display:block">Name</label><input class="in" id="stname" data-stname data-keep value="'+esc(P.stTrackName||'Doom scrolling')+'" maxlength="40" autocomplete="off" style="margin:8px 0 16px;width:100%">';
+  out+='<div class="eyebrow">Inside apps</div>';
+  if(ST.a11y===true)out+='<p class="jpn">Detection is on.</p>';
+  else if(ST.a11y===false)out+='<p class="jpn">Turn on detection so Daybook can tell which part of an app is open, like Reels. It only checks which section is showing, never your messages or text, and the numbers stay on this phone.</p><div class="ghact" style="margin:0 0 12px"><button class="pill sm" data-act="st-a11y">Open accessibility settings</button><button class="pill ghost sm" data-act="st-appinfo">Settings is greyed out?</button></div>';
+  else out+='<p class="jpn">This needs the newest Daybook app. Install the latest APK from the releases page.</p>';
+  out+='<div class="jpl2">';
+  STRL.forEach(function(r){out+='<div class="jpo'+(ss[r.id]?' on':'')+'"><button class="jpob" data-act="st-sg" data-id="'+r.id+'"><span class="jpr"></span><span class="jpl"><b>'+esc(r.label)+'</b></span></button></div>'});
+  out+='</div>';
+  if(ST.a11y===true)out+='<div style="margin-top:10px"><button class="pill ghost sm" data-act="st-dbg">'+(ui.stdbg?'Hide detection log':'Show detection log')+'</button></div>'+(ui.stdbg?'<pre class="stdbg">'+esc(stDbgText())+'</pre>':'');
+  out+='<div class="eyebrow" style="margin-top:22px">Whole apps</div><p class="jpn">Counts all time in the app. Android can tell which app is open but not which part of it, so for parts of an app use the section options above.</p><div class="jpl2">';
   if(!pool.length)out+='<p class="empty">No app use found yet. Open the Screen time tab first.</p>';
   pool.forEach(function(x){out+='<div class="jpo'+(sel[x.pkg]?' on':'')+'"><button class="jpob" data-act="st-tg" data-id="'+esc(x.pkg)+'"><span class="jpr"></span><span class="jpl"><b>'+esc(x.name)+'</b><i>'+stFmt(x.ms)+' in the last 30 days</i></span></button></div>'});
   return out+'</div><div style="margin-top:16px"><button class="pill" data-act="sheet-close">Done</button></div>';
+}
+function stDbgText(){
+  try{var o=JSON.parse((STR.secs&&STR.secs.dbg)||'{}'),k=Object.keys(o).sort();return k.length?k.join('\n'):'Nothing seen yet. Open Instagram, tap around, then come back and open this again.'}catch(e){return 'No log'}
 }
 function sheetRender(){
   var el=$('#sheet');if(!el)return;
@@ -5994,6 +6036,10 @@ document.addEventListener('click',function(e){
   else if(a==='rvtab'){ui.rvtab=el.dataset.s;render()}
   else if(a==='st-track'){ui.sheet='sttrack';sheetRender()}
   else if(a==='st-tg'){var tl=P.stTrack||[],ti=tl.indexOf(id);if(ti>-1)tl.splice(ti,1);else tl.push(id);P.stTrack=tl;savePrefs();if(ST.data){ST.key='';ST.busy=false;stLoad()}sheetRender()}
+  else if(a==='st-a11y'){var apl=stPlug();if(apl)apl.openA11ySettings().catch(function(){toast('Open Android settings, then Accessibility')})}
+  else if(a==='st-appinfo'){var apl2=stPlug();if(apl2)apl2.openAppInfo().catch(function(){});toast('Tap the three dots, then Allow restricted settings')}
+  else if(a==='st-sg'){var sl=P.stSect||[],si=sl.indexOf(id);if(si>-1)sl.splice(si,1);else sl.push(id);P.stSect=sl;savePrefs();if(ST.data){ST.key='';ST.busy=false;stLoad()}sheetRender()}
+  else if(a==='st-dbg'){ui.stdbg=!ui.stdbg;STR.at=0;ST.key='';ST.busy=false;stLoad();sheetRender()}
   else if(a==='st-retry'){ST.err=0;stLoad();stDraw()}
   else if(a==='st-allow'){var spl=stPlug();if(spl)spl.openSettings().catch(function(){toast('Open Android settings and search for usage access')})}
   else if(a==='edit-name'){ui.sheet='sync';sheetRender();setTimeout(function(){var n=document.getElementById('pname');if(n){n.focus();try{n.select()}catch(e){}}},120)}

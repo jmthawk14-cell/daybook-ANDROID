@@ -154,6 +154,73 @@ jobs:
             }
 
             @PluginMethod
+            public void a11yEnabled(PluginCall call) {
+              boolean on = false;
+              try {
+                String s = Settings.Secure.getString(getContext().getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+                on = s != null && s.contains(getContext().getPackageName() + "/") && s.contains("DaybookA11yService");
+              } catch (Exception e) {}
+              JSObject o = new JSObject();
+              o.put("enabled", on);
+              call.resolve(o);
+            }
+
+            @PluginMethod
+            public void openA11ySettings(PluginCall call) {
+              try {
+                Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+              } catch (Exception e) {
+                call.reject("Could not open settings");
+              }
+            }
+
+            @PluginMethod
+            public void openAppInfo(PluginCall call) {
+              try {
+                Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getContext().getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+              } catch (Exception e) {
+                call.reject("Could not open settings");
+              }
+            }
+
+            @PluginMethod
+            public void setRules(PluginCall call) {
+              JSArray r = call.getArray("rules");
+              getContext().getSharedPreferences("daybook_a11y", Context.MODE_PRIVATE).edit().putString("rules", r == null ? "[]" : r.toString()).apply();
+              call.resolve();
+            }
+
+            @PluginMethod
+            public void getSections(PluginCall call) {
+              try {
+                android.content.SharedPreferences p = getContext().getSharedPreferences("daybook_a11y", Context.MODE_PRIVATE);
+                JSArray out = new JSArray(p.getString("segs", "[]"));
+                long now = System.currentTimeMillis();
+                String r = DaybookA11yService.openRule;
+                if (r != null) {
+                  JSArray n = new JSArray();
+                  n.put(r);
+                  n.put(DaybookA11yService.openStart);
+                  n.put(now);
+                  out.put(n);
+                }
+                JSObject res = new JSObject();
+                res.put("segs", out);
+                res.put("dbg", p.getString("dbg", "{}"));
+                res.put("now", now);
+                call.resolve(res);
+              } catch (Exception e) {
+                call.reject("Could not read sections: " + e.getMessage());
+              }
+            }
+
+            @PluginMethod
             public void version(PluginCall call) {
               JSObject o = new JSObject();
               o.put("v", 2);
@@ -253,6 +320,271 @@ jobs:
               add = '<uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />\n    <queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent></queries>\n    <application'
               s = s.replace('<application', add, 1)
               assert 'xmlns:tools' in s and 'PACKAGE_USAGE_STATS' in s
+              open(p, 'w').write(s)
+          print(s)
+          PY
+          mkdir -p app/android/app/src/main/res/xml app/android/app/src/main/res/values
+          cat > app/android/app/src/main/res/xml/daybook_a11y.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:accessibilityFlags="flagReportViewIds"
+              android:canRetrieveWindowContent="true"
+              android:notificationTimeout="300"
+              android:description="@string/daybook_a11y_desc" />
+          XML
+          cat > app/android/app/src/main/res/values/daybook_a11y.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="daybook_a11y_desc">Lets Daybook measure how long you spend in sections of apps you choose, like Instagram Reels. It reads only which section is open, never your messages or text, and keeps the numbers on this phone.</string>
+          </resources>
+          XML
+          cat > "$d/DaybookA11yService.java" <<'JAVA'
+          package dev.jmthawk14.daybook;
+
+          import android.accessibilityservice.AccessibilityService;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.IntentFilter;
+          import android.content.SharedPreferences;
+          import android.view.accessibility.AccessibilityEvent;
+          import android.view.accessibility.AccessibilityNodeInfo;
+          import java.util.ArrayDeque;
+          import java.util.HashSet;
+          import java.util.Iterator;
+          import java.util.Set;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          public class DaybookA11yService extends AccessibilityService {
+            public static volatile String openRule = null;
+            public static volatile long openStart = 0;
+
+            private String curPkg = "";
+            private long lastEval = 0;
+            private long lastDbg = 0;
+            private boolean dbgDirty = false;
+            private String rulesRaw = "";
+            private JSONArray rules = new JSONArray();
+            private Set<String> rulePkgs = new HashSet<String>();
+            private Set<String> seen = new HashSet<String>();
+            private JSONObject dbg = new JSONObject();
+            private BroadcastReceiver screenOff;
+
+            private SharedPreferences prefs() {
+              return getSharedPreferences("daybook_a11y", Context.MODE_PRIVATE);
+            }
+
+            @Override
+            protected void onServiceConnected() {
+              super.onServiceConnected();
+              try {
+                dbg = new JSONObject(prefs().getString("dbg", "{}"));
+              } catch (Exception e) {
+                dbg = new JSONObject();
+              }
+              screenOff = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context c, Intent i) {
+                  closeOpen(System.currentTimeMillis());
+                }
+              };
+              registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+            }
+
+            @Override
+            public boolean onUnbind(Intent intent) {
+              closeOpen(System.currentTimeMillis());
+              try {
+                if (screenOff != null) unregisterReceiver(screenOff);
+              } catch (Exception e) {}
+              return super.onUnbind(intent);
+            }
+
+            @Override
+            public void onInterrupt() {}
+
+            private void loadRules() {
+              String raw = prefs().getString("rules", "[]");
+              if (raw.equals(rulesRaw)) return;
+              rulesRaw = raw;
+              rulePkgs = new HashSet<String>();
+              try {
+                rules = new JSONArray(raw);
+                for (int i = 0; i < rules.length(); i++) {
+                  rulePkgs.add(rules.getJSONObject(i).getString("pkg"));
+                }
+              } catch (Exception e) {
+                rules = new JSONArray();
+              }
+            }
+
+            private static synchronized void appendSeg(SharedPreferences p, String rule, long s, long e) {
+              try {
+                JSONArray old = new JSONArray(p.getString("segs", "[]"));
+                JSONArray out = new JSONArray();
+                long cutoff = e - 45L * 86400000L;
+                for (int i = 0; i < old.length(); i++) {
+                  JSONArray x = old.getJSONArray(i);
+                  if (x.getLong(2) >= cutoff) out.put(x);
+                }
+                JSONArray n = new JSONArray();
+                n.put(rule);
+                n.put(s);
+                n.put(e);
+                out.put(n);
+                p.edit().putString("segs", out.toString()).apply();
+              } catch (Exception ex) {}
+            }
+
+            private void closeOpen(long now) {
+              String r = openRule;
+              if (r != null) {
+                long s = openStart;
+                openRule = null;
+                if (now - s >= 1000) appendSeg(prefs(), r, s, now);
+              }
+            }
+
+            private boolean matchNode(JSONObject m, String id, String desc, boolean sel) {
+              try {
+                String idHas = m.optString("idHas", "");
+                String descIs = m.optString("descIs", "");
+                if (idHas.length() > 0 && (id == null || !id.contains(idHas))) return false;
+                if (descIs.length() > 0 && (desc == null || !desc.equalsIgnoreCase(descIs))) return false;
+                if (m.optInt("sel", 0) == 1 && !sel) return false;
+                return idHas.length() > 0 || descIs.length() > 0;
+              } catch (Exception e) {
+                return false;
+              }
+            }
+
+            private void note(String pkg, String key, long now) {
+              String k = pkg.substring(pkg.lastIndexOf('.') + 1) + " " + key;
+              if (k.length() > 70) k = k.substring(0, 70);
+              if (seen.contains(k)) return;
+              seen.add(k);
+              try {
+                if (dbg.length() < 120) dbg.put(k, now);
+                dbgDirty = true;
+              } catch (Exception e) {}
+            }
+
+            private String evaluate(AccessibilityNodeInfo root, String pkg, long now) {
+              String found = null;
+              ArrayDeque<AccessibilityNodeInfo> q = new ArrayDeque<AccessibilityNodeInfo>();
+              q.add(root);
+              int count = 0;
+              while (!q.isEmpty() && count < 900) {
+                AccessibilityNodeInfo n = q.poll();
+                count++;
+                String id = null;
+                String desc = null;
+                boolean sel = false;
+                try {
+                  id = n.getViewIdResourceName();
+                  CharSequence cd = n.getContentDescription();
+                  desc = cd == null ? null : cd.toString();
+                  sel = n.isSelected();
+                } catch (Exception e) {}
+                if (id != null) {
+                  int sl = id.indexOf('/');
+                  String frag = sl >= 0 ? id.substring(sl + 1) : id;
+                  if (frag.contains("clip") || frag.contains("reel") || frag.contains("short") || frag.contains("tab") || frag.contains("viewer")) {
+                    note(pkg, "id:" + frag + (sel ? " selected" : ""), now);
+                  }
+                }
+                if (sel && desc != null && desc.length() > 0 && desc.length() <= 16) {
+                  note(pkg, "sel:" + desc, now);
+                }
+                if (found == null) {
+                  for (int i = 0; i < rules.length() && found == null; i++) {
+                    try {
+                      JSONObject r = rules.getJSONObject(i);
+                      if (!pkg.equals(r.getString("pkg"))) continue;
+                      JSONArray ms = r.getJSONArray("match");
+                      for (int j = 0; j < ms.length(); j++) {
+                        if (matchNode(ms.getJSONObject(j), id, desc, sel)) {
+                          found = r.getString("id");
+                          break;
+                        }
+                      }
+                    } catch (Exception e) {}
+                  }
+                }
+                int cc = 0;
+                try {
+                  cc = n.getChildCount();
+                } catch (Exception e) {}
+                for (int c = 0; c < cc; c++) {
+                  try {
+                    AccessibilityNodeInfo ch = n.getChild(c);
+                    if (ch != null) q.add(ch);
+                  } catch (Exception e) {}
+                }
+              }
+              return found;
+            }
+
+            @Override
+            public void onAccessibilityEvent(AccessibilityEvent event) {
+              try {
+                CharSequence pc = event.getPackageName();
+                if (pc == null) return;
+                String pkg = pc.toString();
+                int type = event.getEventType();
+                long now = System.currentTimeMillis();
+                boolean sys = pkg.equals("com.android.systemui") || pkg.contains("inputmethod");
+                if (sys) return;
+                if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && !pkg.equals(curPkg)) {
+                  closeOpen(now);
+                  curPkg = pkg;
+                }
+                loadRules();
+                if (!rulePkgs.contains(pkg)) return;
+                if (curPkg.length() == 0) curPkg = pkg;
+                if (!pkg.equals(curPkg)) return;
+                if (now - lastEval < 400) return;
+                lastEval = now;
+                AccessibilityNodeInfo root = getRootInActiveWindow();
+                if (root == null) return;
+                String active = null;
+                try {
+                  CharSequence rp = root.getPackageName();
+                  if (rp != null && pkg.equals(rp.toString())) active = evaluate(root, pkg, now);
+                  else return;
+                } finally {
+                  try {
+                    root.recycle();
+                  } catch (Exception e) {}
+                }
+                String cur = openRule;
+                boolean changed = active == null ? cur != null : !active.equals(cur);
+                if (changed) {
+                  closeOpen(now);
+                  if (active != null) {
+                    openStart = now;
+                    openRule = active;
+                  }
+                }
+                if (dbgDirty && now - lastDbg > 8000) {
+                  lastDbg = now;
+                  dbgDirty = false;
+                  prefs().edit().putString("dbg", dbg.toString()).apply();
+                }
+              } catch (Throwable t) {}
+            }
+          }
+          JAVA
+          python3 - <<'PY'
+          p = 'app/android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          if 'DaybookA11yService' not in s:
+              svc = '<service android:name="dev.jmthawk14.daybook.DaybookA11yService" android:exported="true" android:label="Daybook" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/daybook_a11y" /></service>\n    </application>'
+              s = s.replace('</application>', svc, 1)
+              assert 'DaybookA11yService' in s
               open(p, 'w').write(s)
           print(s)
           PY

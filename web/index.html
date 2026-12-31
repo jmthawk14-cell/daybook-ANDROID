@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798695194;</script>
+<script>window.DAYBOOK_BUILD=1798696581;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -2588,9 +2588,11 @@ var ST={ok:null,data:null,err:0,busy:false};
 function stPlug(){try{if(window.__stp)return window.__stp;var C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform()||!C.registerPlugin)return null;window.__stp=C.registerPlugin('ScreenTime');return window.__stp}catch(e){return null}}
 function stFmt(ms){var m=Math.round(ms/60000),h=Math.floor(m/60);return h?h+'h '+(m%60)+'m':m+'m'}
 function stHtml(){
-  if(!isLock()||ST.err||!stPlug())return '';
+  if(!isLock())return '';
   var hd='<div class="rvh">Screen time</div>',o;
-  if(ST.ok===false)o=hd+'<p class="rvn">See how long you are on your phone each day. Android asks you to allow usage access once. Find Daybook in the list and turn it on.</p><div style="margin-top:12px"><button class="pill sm" data-act="st-allow">Allow access</button></div>';
+  if(!stPlug())return '<div class="stc" id="stbox">'+hd+'<p class="rvn">Screen time only works in the Android app. '+(window.Capacitor?'The app did not report itself as native.':'No app bridge found. Install the newest APK.')+'</p></div>';
+  if(ST.err)o=hd+'<p class="rvn">Could not read screen time ('+esc(String(ST.err))+'). Install the newest APK, then close and reopen Daybook.</p><div style="margin-top:12px"><button class="pill sm" data-act="st-retry">Try again</button></div>';
+  else if(ST.ok===false)o=hd+'<p class="rvn">See how long you are on your phone each day. Android asks you to allow usage access once. Find Daybook in the list and turn it on.</p><div style="margin-top:12px"><button class="pill sm" data-act="st-allow">Allow access</button></div>';
   else if(!ST.data||!ST.data.days||!ST.data.days.length)o=hd+'<p class="rvn">Loading\u2026</p>';
   else{
     var d=ST.data.days,t=d[d.length-1],y=d.length>1?d[d.length-2]:null,mx=1;
@@ -2610,7 +2612,7 @@ function stLoad(){
     ST.ok=!!(r&&r.granted);
     if(!ST.ok){ST.busy=false;stDraw();return}
     return pl.getUsage({days:7}).then(function(u){ST.data=u;ST.busy=false;stDraw()});
-  }).catch(function(){ST.err=1;ST.busy=false;stDraw()});
+  }).catch(function(e){ST.err=(e&&(e.message||e.code))||'error';ST.busy=false;stDraw()});
 }
 try{document.addEventListener('visibilitychange',function(){if(!document.hidden&&document.getElementById('stbox'))stLoad()})}catch(e){}
 function vReview(){
@@ -5786,6 +5788,7 @@ document.addEventListener('click',function(e){
   else if(a==='open-weather'){ui.sheet='weather';sheetRender();if(STANDALONE&&P.loc&&!WX.data)wxLoad(true)}
   else if(a==='sheet-close'){closeSheet()}
   else if(a==='open-sync'){ui.sheet='sync';sheetRender()}
+  else if(a==='st-retry'){ST.err=0;stLoad();stDraw()}
   else if(a==='st-allow'){var spl=stPlug();if(spl)spl.openSettings().catch(function(){toast('Open Android settings and search for usage access')})}
   else if(a==='edit-name'){ui.sheet='sync';sheetRender();setTimeout(function(){var n=document.getElementById('pname');if(n){n.focus();try{n.select()}catch(e){}}},120)}
   else if(a==='fb-save'){var ta=$('#fbCfg'),cf=ta?fbParse(ta.value):null;if(cf){P.fb=cf;savePrefs();FBM='';fbLoad()}else FBM='Could not find apiKey, authDomain, projectId and appId in that text.';sheetRender()}

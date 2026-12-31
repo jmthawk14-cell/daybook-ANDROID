@@ -28,7 +28,7 @@ jobs:
           mkdir www
           echo '<!doctype html><title>Daybook</title><p>Loading Daybook...</p>' > www/index.html
           cat > capacitor.config.json <<'JSON'
-          {"appId":"dev.jmthawk14.daybook","appName":"Daybook","webDir":"www","server":{"url":"https://daybook.jmthawk14.workers.dev","allowNavigation":["daybook.jmthawk14.workers.dev","*.firebaseapp.com","*.googleapis.com","accounts.google.com"]},"android":{"backgroundColor":"#33323c"},"plugins":{"FirebaseAuthentication":{"skipNativeAuth":true,"providers":["google.com"]}}}
+          {"appId":"dev.jmthawk14.daybook","appName":"Daybook","webDir":"www","server":{"url":"https://daybook-android.jmthawk14.workers.dev","allowNavigation":["daybook-android.jmthawk14.workers.dev","*.firebaseapp.com","*.googleapis.com","accounts.google.com"]},"android":{"backgroundColor":"#33323c"},"plugins":{"FirebaseAuthentication":{"skipNativeAuth":true,"providers":["google.com"]}}}
           JSON
           npm install --no-audit --no-fund
           npx cap add android
@@ -52,7 +52,7 @@ jobs:
         run: |
           cd app/android/app/src/main/res
           rm -rf mipmap-anydpi-v26
-          curl -fsSL https://daybook.jmthawk14.workers.dev/icons/icon-512.png -o /tmp/icon.png
+          curl -fsSL https://daybook-android.jmthawk14.workers.dev/icons/icon-512.png -o /tmp/icon.png
           pip install pillow
           python3 - <<'PY'
           from PIL import Image

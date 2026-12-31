@@ -342,7 +342,7 @@ jobs:
               android:accessibilityFeedbackType="feedbackGeneric"
               android:accessibilityFlags="flagReportViewIds"
               android:canRetrieveWindowContent="true"
-              android:notificationTimeout="300"
+              android:notificationTimeout="0"
               android:description="@string/daybook_a11y_desc" />
           XML
           cat > app/android/app/src/main/res/values/daybook_a11y.xml <<'XML'
@@ -618,6 +618,9 @@ jobs:
               int count = 0;
               while (!q.isEmpty() && count < 900) {
                 AccessibilityNodeInfo n = q.poll();
+                try {
+                  if (n != root && !n.isVisibleToUser()) continue;
+                } catch (Exception e) {}
                 count++;
                 String id = null;
                 String desc = null;
@@ -707,7 +710,7 @@ jobs:
                 if (!rulePkgs.contains(pkg)) return;
                 if (curPkg.length() == 0) curPkg = pkg;
                 if (!pkg.equals(curPkg)) return;
-                if (now - lastEval < 400) return;
+                if (now - lastEval < 120) return;
                 lastEval = now;
                 AccessibilityNodeInfo root = getRootInActiveWindow();
                 if (root == null) return;

@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798731636;</script>
+<script>window.DAYBOOK_BUILD=1798733433;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -938,7 +938,6 @@ html.rec #tour .tcard{top:calc(14px + var(--rb))}
 .stc{margin-top:6px}
 .strows{margin-top:16px}
 .stsub{opacity:.85}.stsub .rvt{padding-left:14px}
-.bkr{padding:12px 0;border-bottom:1px solid var(--line,rgba(128,128,128,.25))}.bkn{margin-bottom:8px}.bkl{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--mute)}
 .stdbg{white-space:pre-wrap;font:12px/1.5 ui-monospace,monospace;background:var(--surf);border-radius:8px;padding:10px;margin-top:10px;max-height:200px;overflow:auto;color:var(--mute)}
 .rvnav{display:flex;align-items:center;gap:8px;margin-top:22px;margin-bottom:14px}
 .rvar{width:40px;height:40px;flex:none;border-radius:50%;background:var(--surf);color:var(--ink);border:1px solid var(--edge);font-size:24px;line-height:1;padding:0 0 3px}
@@ -2666,7 +2665,7 @@ function stHtml(R){
     var hasT=(P.stTrack||[]).length||(P.stSect||[]).length;
     if(hasT)o+='<div class="rvr"><span class="rvt">'+esc(P.stTrackName||'Doom scrolling')+'</span><b>'+val(tk)+sfx+'</b></div>';
     (P.stSect||[]).forEach(function(id){var r=stRule(id);if(r&&ST.data.secm)o+='<div class="rvr stsub"><span class="rvt">'+esc(r.label)+'</span><b>'+val(ST.data.secm[id]||0)+sfx+'</b></div>'});
-    o+='</div><div style="margin-top:12px"><button class="pill ghost sm" data-act="st-track">'+((P.stTrack||[]).length||(P.stSect||[]).length?'Edit what counts':'Track apps and Reels')+'</button> <button class="pill ghost sm" data-act="st-block">Block</button></div>';
+    o+='</div><div style="margin-top:12px"><button class="pill ghost sm" data-act="st-track">'+((P.stTrack||[]).length||(P.stSect||[]).length?'Edit what counts':'Track apps and Reels')+'</button></div>';
     var ap=(ST.data.apps||[]).slice(0,6),am=1;ap.forEach(function(x){if(x.ms>am)am=x.ms});
     if(ap.length)o+='<div class="rvh" style="margin-top:16px">Most used'+(single?'':' in this range')+'</div>'+ap.map(function(x){return '<div class="rvr"><span class="rvt">'+esc(x.name)+'</span><span class="rvp"><i style="width:'+Math.round(x.ms/am*100)+'%"></i></span><b>'+stFmt(x.ms)+'</b></div>'}).join('');
     else if(tot<60000)o+='<p class="rvn">No phone use recorded for this range. Android only keeps about a week or two of history.</p>';
@@ -2739,7 +2738,7 @@ function stLoad(){
       STR.raw=raw;STR.at=Date.now();
       var fin=function(){ST.data=stCalc(raw,R,STR.secs);ST.key=k;done()};
       var nop=function(){};
-      pl.setRules({rules:STRL}).then(nop,nop);stSendBlock(pl);
+      pl.setRules({rules:STRL}).then(nop,nop);
       pl.a11yEnabled().then(function(e){ST.a11y=!!(e&&e.enabled)},function(){ST.a11y=null}).then(function(){
         if(!ST.a11y){STR.secs=null;return fin()}
         return pl.getSections({}).then(function(g){STR.secs=g;fin()},function(){STR.secs=null;fin()});
@@ -2750,7 +2749,7 @@ function stLoad(){
     });
   }).catch(function(e){ST.err=(e&&(e.message||e.code))||'error';ST.busy=false;stDraw()});
 }
-try{setTimeout(stSendBlock,2500);document.addEventListener('visibilitychange',function(){if(!document.hidden)stSendBlock()})}catch(e){}
+try{setTimeout(stClearBlock,2500);document.addEventListener('visibilitychange',function(){if(!document.hidden)stClearBlock()})}catch(e){}
 try{document.addEventListener('visibilitychange',function(){if(!document.hidden&&document.getElementById('stbox')){ST.key='';ST.ok=null;STR.at=0;stLoad()}})}catch(e){}
 function vReview(mode){
   var R=rvRange(),a=R.a,b=R.b,a0=P.rbase&&P.rbase>a?P.rbase:a,e=b<TODAY?b:TODAY,ds=spanDays(a,b),dsb=ds.filter(function(d){return d>=a0&&d<=e}),H=S.habits;
@@ -5202,38 +5201,8 @@ function shStTrack(){
   return out+'</div><div style="margin-top:16px"><button class="pill" data-act="sheet-close">Done</button></div>';
 }
 
-function stBlkItems(){
-  var wm=stMin(P.wake),bm=stMin(P.bed),win=(wm>=0&&bm>=0&&wm!==bm)?[[bm,wm]]:[],out=[],B=P.blk||{};
-  Object.keys(B).forEach(function(id){
-    var b=B[id];if(!b||!b.m||b.m==='off')return;
-    var r=stRule(id),it={k:r?'rule':'pkg',id:id,label:r?r.label:(b.n||id),m:b.m,lim:b.lim||60,win:win};
-    if(!r&&it.m==='limit')return;
-    out.push(it)
-  });
-  return out;
-}
-function stSendBlock(pl){
-  try{pl=pl||stPlug();if(!pl||!pl.setBlock)return;var wm=stMin(P.wake);pl.setBlock({items:stBlkItems(),off:wm>=0?wm:0}).then(function(){},function(){})}catch(e){}
-}
-function shStBlock(){
-  var B=P.blk||{},pool=(ST.data&&ST.data.pool)||[];
-  var out=shHead('Block')+'<p class="jpn">When something is blocked, opening it kicks you back out. Needs detection turned on in Track apps. To stop blocking, set it to Off here.</p>';
-  if(ST.a11y===false)out+='<p class="jpn">Detection is off right now, so nothing will be blocked.</p>';
-  if(!(P.wake&&P.bed))out+='<p class="jpn">Night mode uses your Wake up and Bedtime from Settings.</p>';
-  var row=function(id,label,limOk,nm){
-    var b=B[id]||{m:'off'},o='<div class="bkr"><div class="bkn"><b>'+esc(label)+'</b></div><div class="seg sm">';
-    [['off','Off'],['always','Always'],['night','Night']].concat(limOk?[['limit','Limit']]:[]).forEach(function(m){o+='<button class="'+(b.m===m[0]?'on':'')+'" data-act="bk-m" data-id="'+esc(id)+'" data-m="'+m[0]+'" data-n="'+esc(nm||'')+'">'+m[1]+'</button>'});
-    o+='</div>';
-    if(b.m==='limit')o+='<label class="bkl">Minutes per day <input class="in" type="number" min="1" max="600" inputmode="numeric" data-bklim="'+esc(id)+'" data-keep value="'+(b.lim||60)+'" style="width:84px"></label>';
-    return o+'</div>';
-  };
-  out+='<div class="eyebrow" style="margin-top:14px">Inside apps</div>';
-  STRL.forEach(function(r){out+=row(r.id,r.label,true)});
-  out+='<div class="eyebrow" style="margin-top:18px">Whole apps</div>';
-  var seen={};
-  pool.forEach(function(x){seen[x.pkg]=1;out+=row(x.pkg,x.name,false,x.name)});
-  Object.keys(B).forEach(function(id){if(!stRule(id)&&!seen[id]&&B[id]&&B[id].m!=='off')out+=row(id,B[id].n||id,false,B[id].n)});
-  return out+'<div style="margin-top:16px"><button class="pill" data-act="sheet-close">Done</button></div>';
+function stClearBlock(){
+  try{if(P.blkClr)return;var pl=stPlug();if(!pl||!pl.setBlock)return;pl.setBlock({items:[],off:0}).then(function(){P.blkClr=1;savePrefs()},function(){})}catch(e){}
 }
 function stDbgText(){
   try{var o=JSON.parse((STR.secs&&STR.secs.dbg)||'{}'),k=Object.keys(o).sort();return k.length?k.join('\n'):'Nothing seen yet. Open Instagram, tap around, then come back and open this again.'}catch(e){return 'No log'}
@@ -5245,7 +5214,7 @@ function sheetRender(){
   var keep={};
   el.querySelectorAll('[data-keep]').forEach(function(x){keep[x.id]=x.value});
   var fid=document.activeElement&&document.activeElement.id&&el.contains(document.activeElement)?document.activeElement.id:'';
-  var body=ui.sheet==='clock'?shClock():ui.sheet==='theme'?shTheme():ui.sheet==='weather'?shWeather():ui.sheet==='sync'?shSync():ui.sheet==='timp'?shImport():ui.sheet==='timpErr'?shImportErr():ui.sheet==='tarr'?shArrange():ui.sheet==='reset'?shReset():ui.sheet==='inst'?shInstall():ui.sheet==='invite'?shInvite():ui.sheet==='welc'?shWelcome():ui.sheet==='impst'?shImpSteps():ui.sheet==='sttrack'?shStTrack():ui.sheet==='stblock'?shStBlock():ui.sheet==='jpick'?shJPick():ui.sheet==='jpedit'?shJPedit():shRing();
+  var body=ui.sheet==='clock'?shClock():ui.sheet==='theme'?shTheme():ui.sheet==='weather'?shWeather():ui.sheet==='sync'?shSync():ui.sheet==='timp'?shImport():ui.sheet==='timpErr'?shImportErr():ui.sheet==='tarr'?shArrange():ui.sheet==='reset'?shReset():ui.sheet==='inst'?shInstall():ui.sheet==='invite'?shInvite():ui.sheet==='welc'?shWelcome():ui.sheet==='impst'?shImpSteps():ui.sheet==='sttrack'?shStTrack():ui.sheet==='jpick'?shJPick():ui.sheet==='jpedit'?shJPedit():shRing();
   var oldSh=el.querySelector('.sheet'),stOld=oldSh?oldSh.scrollTop:0,stEl=el.scrollTop,sameSh=oldSh&&el.dataset.sh===String(ui.sheet);
   el.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+body+'</div>';
   el.dataset.sh=String(ui.sheet);
@@ -6071,8 +6040,6 @@ document.addEventListener('click',function(e){
   else if(a==='review-open'){if(ui.view==='review'){ui.view=ui.rvprev&&ui.rvprev!=='review'?ui.rvprev:'today'}else{ui.rvprev=ui.view;ui.view='review'}render();window.scrollTo(0,0)}
   else if(a==='rvtab'){ui.rvtab=el.dataset.s;render()}
   else if(a==='st-track'){ui.sheet='sttrack';sheetRender()}
-  else if(a==='st-block'){ui.sheet='stblock';sheetRender()}
-  else if(a==='bk-m'){var bk=P.blk||{};if(el.dataset.m==='off')delete bk[id];else bk[id]={m:el.dataset.m,lim:(bk[id]&&bk[id].lim)||60,n:el.dataset.n||''};P.blk=bk;savePrefs();stSendBlock();sheetRender();if(el.dataset.m!=='off')toast('Blocking '+(stRule(id)?stRule(id).label:(el.dataset.n||'app')))}
   else if(a==='st-tg'){var tl=P.stTrack||[],ti=tl.indexOf(id);if(ti>-1)tl.splice(ti,1);else tl.push(id);P.stTrack=tl;savePrefs();if(ST.data){ST.key='';ST.busy=false;stLoad()}sheetRender()}
   else if(a==='st-a11y'){var apl=stPlug();if(apl)apl.openA11ySettings().catch(function(){toast('Open Android settings, then Accessibility')})}
   else if(a==='st-appinfo'){var apl2=stPlug();if(apl2)apl2.openAppInfo().catch(function(){});toast('Tap the three dots, then Allow restricted settings')}
@@ -6292,7 +6259,7 @@ document.addEventListener('change',function(e){
     if(k){if(v)k.due=v;else delete k.due;persist('tasks')}
   }
 });
-document.addEventListener('input',function(e){var t=e.target;if(t&&t.id&&(t.id==='jb'||t.id==='jt'))jEdit(t);if(t&&t.dataset&&t.dataset.q&&t.classList.contains('jqa'))jEdit(t);if(t&&t.dataset&&t.dataset.bklim){var bq=P.blk||{},bi=t.dataset.bklim;if(bq[bi]){bq[bi].lim=Math.max(1,Math.min(600,parseInt(t.value,10)||60));P.blk=bq;savePrefs();stSendBlock()}}if(t&&t.dataset&&t.dataset.stname!==undefined){P.stTrackName=t.value.slice(0,40);savePrefs();var sb=document.getElementById('stbox');if(sb)stDraw()}
+document.addEventListener('input',function(e){var t=e.target;if(t&&t.id&&(t.id==='jb'||t.id==='jt'))jEdit(t);if(t&&t.dataset&&t.dataset.q&&t.classList.contains('jqa'))jEdit(t);if(t&&t.dataset&&t.dataset.stname!==undefined){P.stTrackName=t.value.slice(0,40);savePrefs();var sb=document.getElementById('stbox');if(sb)stDraw()}
   if(t&&t.dataset&&ui.jpe){if(t.dataset.jpn!==undefined)ui.jpe.t=t.value;else if(t.dataset.jpq!==undefined&&ui.jpe.q[+t.dataset.jpq])ui.jpe.q[+t.dataset.jpq].t=t.value}if(t&&t.id==='tnewname'&&ui.timp)ui.timp.newname=t.value;if(t&&t.id==='ned')noteEdit(t);if(t&&t.id==='nq'){ui.nq=t.value;render()}});
 document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='jd')jEdit(t);if(t&&t.id==='jfile'){var fl=t.files;jAddFiles(fl);t.value=''}
   if(t&&t.id==='tfile'){var tfl=Array.prototype.slice.call(t.files||[]);t.value='';tOpenFiles(tfl)}

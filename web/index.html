@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798726930;</script>
+<script>window.DAYBOOK_BUILD=1798729034;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -936,6 +936,7 @@ html.rec #tour .tcard{top:calc(14px + var(--rb))}
 .rvp i{display:block;height:100%;background:var(--item)}
 .rvr b{flex:none;min-width:40px;text-align:right;font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
 .stc{margin-top:6px}
+.strows{margin-top:16px}
 .rvnav{display:flex;align-items:center;gap:8px;margin-top:22px;margin-bottom:14px}
 .rvar{width:40px;height:40px;flex:none;border-radius:50%;background:var(--surf);color:var(--ink);border:1px solid var(--edge);font-size:24px;line-height:1;padding:0 0 3px}
 .rvar:disabled{opacity:.3}
@@ -2637,7 +2638,8 @@ var ST={ok:null,data:null,key:'',err:0,busy:false};
 function stPlug(){try{if(window.__stp)return window.__stp;var C=window.Capacitor;if(!C)return null;var p=null;if(C.Plugins&&C.Plugins.ScreenTime)p=C.Plugins.ScreenTime;else if(C.registerPlugin)p=C.registerPlugin('ScreenTime');if(p&&p.hasAccess){window.__stp=p;return p}return null}catch(e){return null}}
 function stDbg(){try{var C=window.Capacitor||{};return 'platform '+(C.getPlatform?C.getPlatform():'?')+', native '+(C.isNativePlatform?C.isNativePlatform():'?')+', register '+(typeof C.registerPlugin)}catch(e){return 'unknown'}}
 function stFmt(ms){var m=Math.round(ms/60000),h=Math.floor(m/60);return h?h+'h '+(m%60)+'m':m+'m'}
-function stKey(R){return R.a+'|'+R.b+'|'+Math.round(dayOff()/60000)}
+function stKey(R){return R.a+'|'+R.b+'|'+Math.round(dayOff()/60000)+'|'+(P.bed||'')+'|'+(P.wake||'')+'|'+(P.stTrack||[]).join(',')}
+function stMin(v){return v&&/^\d\d:\d\d$/.test(v)?+v.slice(0,2)*60+ +v.slice(3,5):-1}
 function stHtml(R){
   if(!isLock())return '';
   R=R||rvRange();
@@ -2653,6 +2655,13 @@ function stHtml(R){
     if(single)o=hd+'<div class="stn">'+stFmt(tot)+'</div><div class="sts">'+(R.a===TODAY?'Today':short(R.a))+'</div>';
     else o=hd+'<div class="stn">'+stFmt(tot/n)+'</div><div class="sts">Average per day. '+stFmt(tot)+' total over '+n+' day'+(n===1?'':'s')+'.</div>'+
       '<div class="stb" style="gap:'+(d.length>10?2:6)+'px">'+d.map(function(x){var dn=+x.date.slice(8);return '<div'+(x.date===TODAY?' class="now"':'')+'><i style="height:'+Math.max(4,Math.round(x.ms/mx*100))+'%"></i><span>'+(d.length>10?((dn%5===1)?dn:''):pk(x.date).toLocaleDateString('en-US',{weekday:'narrow'}))+'</span></div>'}).join('')+'</div>';
+    var nt=0,tk=0;d.forEach(function(x){nt+=x.night||0;tk+=x.trk||0});
+    var sfx=single?'':' per day',val=function(v){return stFmt(single?v:v/n)};
+    o+='<div class="strows">';
+    if(ST.data.night)o+='<div class="rvr"><span class="rvt">Night screen time</span><b>'+val(nt)+sfx+'</b></div>';
+    else o+='<p class="rvn">Set your wake up and bed times in Your day to see night screen time, the phone use between bedtime and waking.</p>';
+    if((P.stTrack||[]).length)o+='<div class="rvr"><span class="rvt">'+esc(P.stTrackName||'Doom scrolling')+'</span><b>'+val(tk)+sfx+'</b></div>';
+    o+='</div><div style="margin-top:12px"><button class="pill ghost sm" data-act="st-track">'+((P.stTrack||[]).length?'Edit tracked apps':'Track apps like Instagram')+'</button></div>';
     var ap=(ST.data.apps||[]).slice(0,6),am=1;ap.forEach(function(x){if(x.ms>am)am=x.ms});
     if(ap.length)o+='<div class="rvh" style="margin-top:16px">Most used'+(single?'':' in this range')+'</div>'+ap.map(function(x){return '<div class="rvr"><span class="rvt">'+esc(x.name)+'</span><span class="rvp"><i style="width:'+Math.round(x.ms/am*100)+'%"></i></span><b>'+stFmt(x.ms)+'</b></div>'}).join('');
     else if(tot<60000)o+='<p class="rvn">No phone use recorded for this range. Android only keeps about a week or two of history.</p>';
@@ -2676,16 +2685,19 @@ function stCalc(raw,R){
     else if(t===16||t===17||t===26){if(cur!==null){sess.push([cur,cs,ts]);cur=null}}
   });
   if(cur!==null)sess.push([cur,cs,raw.now||Date.now()]);
-  var cap=6*3600000,dm=days.map(function(){return 0}),ap={};
+  var wm=stMin(P.wake),bm=stMin(P.bed),nOn=wm>=0&&bm>=0&&wm!==bm,nOff=nOn?((bm-wm+1440)%1440)*60000:0;
+  var trk={};(P.stTrack||[]).forEach(function(k){trk[k]=1});
+  var cap=6*3600000,dm=days.map(function(){return 0}),dnm=days.map(function(){return 0}),dtm=days.map(function(){return 0}),ap={},pool={};
   sess.forEach(function(x){
     if(skip[x[0]])return;
     var e0=Math.min(x[2],x[1]+cap);
     for(var k=0;k<days.length;k++){
       var lo=Math.max(x[1],bs[k]),hi=Math.min(e0,bs[k+1]);
-      if(hi>lo){dm[k]+=hi-lo;if(days[k]>=R.a&&days[k]<=R.b)ap[x[0]]=(ap[x[0]]||0)+hi-lo}
+      if(hi>lo){dm[k]+=hi-lo;pool[x[0]]=(pool[x[0]]||0)+hi-lo;if(trk[x[0]])dtm[k]+=hi-lo;if(days[k]>=R.a&&days[k]<=R.b)ap[x[0]]=(ap[x[0]]||0)+hi-lo}
+      if(nOn){var nlo=Math.max(x[1],bs[k]+nOff),nhi=Math.min(e0,bs[k+1]);if(nhi>nlo)dnm[k]+=nhi-nlo}
     }
   });
-  return {days:days.map(function(d,k){return {date:d,ms:dm[k]}}),
+  return {night:nOn,pool:Object.keys(pool).filter(function(k){return pool[k]>=60000}).sort(function(a,b){return pool[b]-pool[a]}).slice(0,40).map(function(k){return {pkg:k,name:(raw.names||{})[k]||k,ms:pool[k]}}),days:days.map(function(d,k){return {date:d,ms:dm[k],night:dnm[k],trk:dtm[k]}}),
     apps:Object.keys(ap).filter(function(k){return ap[k]>=60000}).sort(function(a,b){return ap[b]-ap[a]}).slice(0,8).map(function(k){return {pkg:k,name:(raw.names||{})[k]||k,ms:ap[k]}})};
 }
 function stLoad(){
@@ -5139,6 +5151,15 @@ function shJPedit(){
   if(e.id)out+='<div style="margin-top:18px">'+armBtn('jpd'+e.id,'jp-del',e.id,'Delete prompt')+'</div>';
   return out;
 }
+function shStTrack(){
+  var sel={};(P.stTrack||[]).forEach(function(k){sel[k]=1});
+  var pool=(ST.data&&ST.data.pool)||[];
+  var out=shHead('Track apps')+'<p class="jpn">Pick the apps you want counted together, like Instagram or TikTok for doom scrolling. Android can tell which app is open but not which part of it, so this counts all time in the apps you pick.</p>'
+    +'<label class="eyebrow" for="stname" style="display:block">Name</label><input class="in" id="stname" data-stname data-keep value="'+esc(P.stTrackName||'Doom scrolling')+'" maxlength="40" autocomplete="off" style="margin:8px 0 16px;width:100%"><div class="jpl2">';
+  if(!pool.length)out+='<p class="empty">No app use found yet. Open the Screen time tab first.</p>';
+  pool.forEach(function(x){out+='<div class="jpo'+(sel[x.pkg]?' on':'')+'"><button class="jpob" data-act="st-tg" data-id="'+esc(x.pkg)+'"><span class="jpr"></span><span class="jpl"><b>'+esc(x.name)+'</b><i>'+stFmt(x.ms)+' in the last 30 days</i></span></button></div>'});
+  return out+'</div><div style="margin-top:16px"><button class="pill" data-act="sheet-close">Done</button></div>';
+}
 function sheetRender(){
   var el=$('#sheet');if(!el)return;
   setTimeout(histArm,0);
@@ -5146,7 +5167,7 @@ function sheetRender(){
   var keep={};
   el.querySelectorAll('[data-keep]').forEach(function(x){keep[x.id]=x.value});
   var fid=document.activeElement&&document.activeElement.id&&el.contains(document.activeElement)?document.activeElement.id:'';
-  var body=ui.sheet==='clock'?shClock():ui.sheet==='theme'?shTheme():ui.sheet==='weather'?shWeather():ui.sheet==='sync'?shSync():ui.sheet==='timp'?shImport():ui.sheet==='timpErr'?shImportErr():ui.sheet==='tarr'?shArrange():ui.sheet==='reset'?shReset():ui.sheet==='inst'?shInstall():ui.sheet==='invite'?shInvite():ui.sheet==='welc'?shWelcome():ui.sheet==='impst'?shImpSteps():ui.sheet==='jpick'?shJPick():ui.sheet==='jpedit'?shJPedit():shRing();
+  var body=ui.sheet==='clock'?shClock():ui.sheet==='theme'?shTheme():ui.sheet==='weather'?shWeather():ui.sheet==='sync'?shSync():ui.sheet==='timp'?shImport():ui.sheet==='timpErr'?shImportErr():ui.sheet==='tarr'?shArrange():ui.sheet==='reset'?shReset():ui.sheet==='inst'?shInstall():ui.sheet==='invite'?shInvite():ui.sheet==='welc'?shWelcome():ui.sheet==='impst'?shImpSteps():ui.sheet==='sttrack'?shStTrack():ui.sheet==='jpick'?shJPick():ui.sheet==='jpedit'?shJPedit():shRing();
   var oldSh=el.querySelector('.sheet'),stOld=oldSh?oldSh.scrollTop:0,stEl=el.scrollTop,sameSh=oldSh&&el.dataset.sh===String(ui.sheet);
   el.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+body+'</div>';
   el.dataset.sh=String(ui.sheet);
@@ -5971,6 +5992,8 @@ document.addEventListener('click',function(e){
   else if(a==='rday-step'){var nd=addDays(ui.rrange==='dy'&&ui.rday?ui.rday:TODAY,+el.dataset.d);if(nd<=TODAY){if(nd===TODAY)ui.rrange='td';else{ui.rrange='dy';ui.rday=nd}render()}}
   else if(a==='review-open'){if(ui.view==='review'){ui.view=ui.rvprev&&ui.rvprev!=='review'?ui.rvprev:'today'}else{ui.rvprev=ui.view;ui.view='review'}render();window.scrollTo(0,0)}
   else if(a==='rvtab'){ui.rvtab=el.dataset.s;render()}
+  else if(a==='st-track'){ui.sheet='sttrack';sheetRender()}
+  else if(a==='st-tg'){var tl=P.stTrack||[],ti=tl.indexOf(id);if(ti>-1)tl.splice(ti,1);else tl.push(id);P.stTrack=tl;savePrefs();if(ST.data){ST.key='';ST.busy=false;stLoad()}sheetRender()}
   else if(a==='st-retry'){ST.err=0;stLoad();stDraw()}
   else if(a==='st-allow'){var spl=stPlug();if(spl)spl.openSettings().catch(function(){toast('Open Android settings and search for usage access')})}
   else if(a==='edit-name'){ui.sheet='sync';sheetRender();setTimeout(function(){var n=document.getElementById('pname');if(n){n.focus();try{n.select()}catch(e){}}},120)}
@@ -6185,7 +6208,8 @@ document.addEventListener('change',function(e){
     if(k){if(v)k.due=v;else delete k.due;persist('tasks')}
   }
 });
-document.addEventListener('input',function(e){var t=e.target;if(t&&t.id&&(t.id==='jb'||t.id==='jt'))jEdit(t);if(t&&t.dataset&&t.dataset.q&&t.classList.contains('jqa'))jEdit(t);if(t&&t.dataset&&ui.jpe){if(t.dataset.jpn!==undefined)ui.jpe.t=t.value;else if(t.dataset.jpq!==undefined&&ui.jpe.q[+t.dataset.jpq])ui.jpe.q[+t.dataset.jpq].t=t.value}if(t&&t.id==='tnewname'&&ui.timp)ui.timp.newname=t.value;if(t&&t.id==='ned')noteEdit(t);if(t&&t.id==='nq'){ui.nq=t.value;render()}});
+document.addEventListener('input',function(e){var t=e.target;if(t&&t.id&&(t.id==='jb'||t.id==='jt'))jEdit(t);if(t&&t.dataset&&t.dataset.q&&t.classList.contains('jqa'))jEdit(t);if(t&&t.dataset&&t.dataset.stname!==undefined){P.stTrackName=t.value.slice(0,40);savePrefs();var sb=document.getElementById('stbox');if(sb)stDraw()}
+  if(t&&t.dataset&&ui.jpe){if(t.dataset.jpn!==undefined)ui.jpe.t=t.value;else if(t.dataset.jpq!==undefined&&ui.jpe.q[+t.dataset.jpq])ui.jpe.q[+t.dataset.jpq].t=t.value}if(t&&t.id==='tnewname'&&ui.timp)ui.timp.newname=t.value;if(t&&t.id==='ned')noteEdit(t);if(t&&t.id==='nq'){ui.nq=t.value;render()}});
 document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='jd')jEdit(t);if(t&&t.id==='jfile'){var fl=t.files;jAddFiles(fl);t.value=''}
   if(t&&t.id==='tfile'){var tfl=Array.prototype.slice.call(t.files||[]);t.value='';tOpenFiles(tfl)}
   if(t&&t.id==='tacctSel'&&ui.timp){ui.timp.acct=t.value;sheetRender()}

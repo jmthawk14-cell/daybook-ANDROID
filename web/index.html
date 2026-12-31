@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798705672;</script>
+<script>window.DAYBOOK_BUILD=1798726168;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -2637,7 +2637,7 @@ var ST={ok:null,data:null,key:'',err:0,busy:false};
 function stPlug(){try{if(window.__stp)return window.__stp;var C=window.Capacitor;if(!C)return null;var p=null;if(C.Plugins&&C.Plugins.ScreenTime)p=C.Plugins.ScreenTime;else if(C.registerPlugin)p=C.registerPlugin('ScreenTime');if(p&&p.hasAccess){window.__stp=p;return p}return null}catch(e){return null}}
 function stDbg(){try{var C=window.Capacitor||{};return 'platform '+(C.getPlatform?C.getPlatform():'?')+', native '+(C.isNativePlatform?C.isNativePlatform():'?')+', register '+(typeof C.registerPlugin)}catch(e){return 'unknown'}}
 function stFmt(ms){var m=Math.round(ms/60000),h=Math.floor(m/60);return h?h+'h '+(m%60)+'m':m+'m'}
-function stKey(R){return R.a+'|'+R.b}
+function stKey(R){return R.a+'|'+R.b+'|'+Math.round(dayOff()/60000)}
 function stHtml(R){
   if(!isLock())return '';
   R=R||rvRange();
@@ -2657,6 +2657,7 @@ function stHtml(R){
     if(ap.length)o+='<div class="rvh" style="margin-top:16px">Most used'+(single?'':' in this range')+'</div>'+ap.map(function(x){return '<div class="rvr"><span class="rvt">'+esc(x.name)+'</span><span class="rvp"><i style="width:'+Math.round(x.ms/am*100)+'%"></i></span><b>'+stFmt(x.ms)+'</b></div>'}).join('');
     else if(tot<60000)o+='<p class="rvn">No phone use recorded for this range. Android only keeps about a week or two of history.</p>';
   }
+  if(!ST.err&&ST.ok!==false&&dayOff()>0&&P.wake)o+='<p class="rvn" style="margin-top:14px">Each day runs from your wake-up time ('+fmtT(P.wake)+') to the next.</p>';
   return '<div class="stc" id="stbox">'+o+'</div>';
 }
 function stDraw(){var b=document.getElementById('stbox');if(!b)return;var t=document.createElement('div');t.innerHTML=stHtml();if(t.firstChild)b.innerHTML=t.firstChild.innerHTML}
@@ -2668,7 +2669,7 @@ function stLoad(){
   pl.hasAccess().then(function(r){
     ST.ok=!!(r&&r.granted);
     if(!ST.ok){ST.busy=false;stDraw();return}
-    return pl.getUsage({days:31,from:R.a,to:R.b}).then(function(u){ST.data=u;ST.key=k;ST.busy=false;var R2=rvRange();if(stKey(R2)!==k){stLoad()}else stDraw()});
+    return pl.getUsage({days:31,from:R.a,to:R.b,today:TODAY,offsetMin:Math.round(dayOff()/60000)}).then(function(u){ST.data=u;ST.key=k;ST.busy=false;var R2=rvRange();if(stKey(R2)!==k){stLoad()}else stDraw()});
   }).catch(function(e){ST.err=(e&&(e.message||e.code))||'error';ST.busy=false;stDraw()});
 }
 try{document.addEventListener('visibilitychange',function(){if(!document.hidden&&document.getElementById('stbox')){ST.key='';ST.ok=null;stLoad()}})}catch(e){}

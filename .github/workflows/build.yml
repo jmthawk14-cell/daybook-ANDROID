@@ -173,6 +173,14 @@ jobs:
 
                 long[] bounds = new long[days + 1];
                 Calendar cal = Calendar.getInstance();
+                String todayS = call.getString("today");
+                if (todayS != null && todayS.length() == 10) {
+                  try {
+                    cal.set(Integer.parseInt(todayS.substring(0, 4)), Integer.parseInt(todayS.substring(5, 7)) - 1, Integer.parseInt(todayS.substring(8, 10)));
+                  } catch (Exception px) {}
+                }
+                Integer offI = call.getInt("offsetMin", 0);
+                int off = offI == null ? 0 : Math.max(0, Math.min(1439, offI.intValue()));
                 cal.set(Calendar.HOUR_OF_DAY, 0);
                 cal.set(Calendar.MINUTE, 0);
                 cal.set(Calendar.SECOND, 0);
@@ -180,12 +188,14 @@ jobs:
                 cal.add(Calendar.DAY_OF_YEAR, -(days - 1));
                 String[] labels = new String[days];
                 SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-                for (int i = 0; i < days; i++) {
-                  bounds[i] = cal.getTimeInMillis();
-                  labels[i] = fmt.format(cal.getTime());
+                for (int i = 0; i <= days; i++) {
+                  Calendar c2 = (Calendar) cal.clone();
+                  c2.set(Calendar.HOUR_OF_DAY, off / 60);
+                  c2.set(Calendar.MINUTE, off % 60);
+                  bounds[i] = c2.getTimeInMillis();
+                  if (i < days) labels[i] = fmt.format(cal.getTime());
                   cal.add(Calendar.DAY_OF_YEAR, 1);
                 }
-                bounds[days] = cal.getTimeInMillis();
                 int fi = days - 1;
                 int ti = days - 1;
                 String fromS = call.getString("from");

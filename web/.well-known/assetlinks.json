@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "dev.workers.jmthawk14.daybook.twa",
+        "sha256_cert_fingerprints": ["4E:43:01:87:E0:FD:E7:81:34:44:09:25:30:3D:81:9B:8C:0F:91:DF:C8:43:93:5B:9B:FA:81:AA:BF:90:CC:A0"]
+      }
+    }]

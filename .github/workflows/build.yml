@@ -221,20 +221,9 @@ jobs:
             }
 
             @PluginMethod
-            public void setBlock(PluginCall call) {
-              JSObject o = new JSObject();
-              JSArray it = call.getArray("items");
-              Integer off = call.getInt("off", 0);
-              o.put("items", it == null ? new JSArray() : it);
-              o.put("off", off == null ? 0 : off.intValue());
-              getContext().getSharedPreferences("daybook_a11y", Context.MODE_PRIVATE).edit().putString("block", o.toString()).apply();
-              call.resolve();
-            }
-
-            @PluginMethod
             public void version(PluginCall call) {
               JSObject o = new JSObject();
-              o.put("v", 3);
+              o.put("v", 2);
               call.resolve(o);
             }
 
@@ -332,17 +321,20 @@ jobs:
               s = s.replace('<application', add, 1)
               assert 'xmlns:tools' in s and 'PACKAGE_USAGE_STATS' in s
               open(p, 'w').write(s)
+          if 'android.permission.CAMERA' not in s:
+              s = s.replace('<application', '<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application', 1)
+              open(p, 'w').write(s)
           print(s)
           PY
           mkdir -p app/android/app/src/main/res/xml app/android/app/src/main/res/values
           cat > app/android/app/src/main/res/xml/daybook_a11y.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
           <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
+              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
               android:accessibilityFeedbackType="feedbackGeneric"
               android:accessibilityFlags="flagReportViewIds"
               android:canRetrieveWindowContent="true"
-              android:notificationTimeout="0"
+              android:notificationTimeout="300"
               android:description="@string/daybook_a11y_desc" />
           XML
           cat > app/android/app/src/main/res/values/daybook_a11y.xml <<'XML'
@@ -360,10 +352,6 @@ jobs:
           import android.content.Intent;
           import android.content.IntentFilter;
           import android.content.SharedPreferences;
-          import android.widget.Toast;
-          import java.util.Calendar;
-          import android.os.Handler;
-          import android.os.Looper;
           import android.view.accessibility.AccessibilityEvent;
           import android.view.accessibility.AccessibilityNodeInfo;
           import java.util.ArrayDeque;
@@ -387,16 +375,6 @@ jobs:
             private Set<String> seen = new HashSet<String>();
             private JSONObject dbg = new JSONObject();
             private BroadcastReceiver screenOff;
-            private String blockRaw = "";
-            private JSONArray blockItems = new JSONArray();
-            private int blockOff = 0;
-            private long lastBlock = 0;
-            private boolean evTab = false;
-            private long firstBlock = 0;
-            private int tries = 0;
-            private long lastPkgCheck = 0;
-            private long usedAt = 0;
-            private JSONObject usedCache = new JSONObject();
 
             private SharedPreferences prefs() {
               return getSharedPreferences("daybook_a11y", Context.MODE_PRIVATE);
@@ -444,119 +422,6 @@ jobs:
               } catch (Exception e) {
                 rules = new JSONArray();
               }
-            }
-
-            private void loadBlock() {
-              String raw = prefs().getString("block", "");
-              if (raw.equals(blockRaw)) return;
-              blockRaw = raw;
-              blockItems = new JSONArray();
-              blockOff = 0;
-              try {
-                if (raw.length() > 0) {
-                  JSONObject o = new JSONObject(raw);
-                  blockItems = o.getJSONArray("items");
-                  blockOff = o.optInt("off", 0);
-                }
-              } catch (Exception e) {}
-            }
-
-            private long usedToday(String ruleId, long now) {
-              try {
-                if (now - usedAt > 15000) {
-                  usedAt = now;
-                  usedCache = new JSONObject();
-                  Calendar c = Calendar.getInstance();
-                  c.setTimeInMillis(now);
-                  c.set(Calendar.HOUR_OF_DAY, blockOff / 60);
-                  c.set(Calendar.MINUTE, blockOff % 60);
-                  c.set(Calendar.SECOND, 0);
-                  c.set(Calendar.MILLISECOND, 0);
-                  if (c.getTimeInMillis() > now) c.add(Calendar.DAY_OF_YEAR, -1);
-                  long ds = c.getTimeInMillis();
-                  JSONArray a = new JSONArray(prefs().getString("segs", "[]"));
-                  for (int i = 0; i < a.length(); i++) {
-                    JSONArray x = a.getJSONArray(i);
-                    long lo = Math.max(ds, x.getLong(1));
-                    long hi = Math.min(now, x.getLong(2));
-                    if (hi > lo) usedCache.put(x.getString(0), usedCache.optLong(x.getString(0), 0) + (hi - lo));
-                  }
-                  usedCache.put("_ds", ds);
-                }
-                long base = usedCache.optLong(ruleId, 0);
-                String r = openRule;
-                if (r != null && r.equals(ruleId)) {
-                  long lo = Math.max(usedCache.optLong("_ds", 0), openStart);
-                  if (now > lo) base += now - lo;
-                }
-                return base;
-              } catch (Exception e) {
-                return 0;
-              }
-            }
-
-            private boolean inWindow(JSONArray win, long now) {
-              try {
-                Calendar c = Calendar.getInstance();
-                c.setTimeInMillis(now);
-                int m = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
-                for (int i = 0; i < win.length(); i++) {
-                  JSONArray w = win.getJSONArray(i);
-                  int s0 = w.getInt(0);
-                  int e0 = w.getInt(1);
-                  if (s0 == e0) continue;
-                  if (s0 < e0 ? (m >= s0 && m < e0) : (m >= s0 || m < e0)) return true;
-                }
-              } catch (Exception e) {}
-              return false;
-            }
-
-            private boolean isBlocked(JSONObject it, String ruleId, long now) {
-              try {
-                String mode = it.optString("m", "off");
-                if (mode.equals("off")) return false;
-                if (now < it.optLong("snz", 0)) return false;
-                if (mode.equals("always")) return true;
-                if (mode.equals("night")) return inWindow(it.optJSONArray("win") == null ? new JSONArray() : it.optJSONArray("win"), now);
-                if (mode.equals("limit") && ruleId != null) return usedToday(ruleId, now) >= it.optLong("lim", 0) * 60000L;
-              } catch (Exception e) {}
-              return false;
-            }
-
-            private void tryBlock(String ruleId, String pkg, long now, boolean scroll) {
-              if (ruleId != null && !evTab && !scroll) return;
-              loadBlock();
-              for (int i = 0; i < blockItems.length(); i++) {
-                try {
-                  JSONObject it = blockItems.getJSONObject(i);
-                  String k = it.optString("k", "");
-                  boolean hit = (k.equals("rule") && ruleId != null && ruleId.equals(it.optString("id"))) || (k.equals("pkg") && pkg.equals(it.optString("id")));
-                  if (hit && isBlocked(it, k.equals("rule") ? ruleId : null, now)) {
-                    doBlock(it.optString("label", "This"), it.optString("m", ""));
-                    return;
-                  }
-                } catch (Exception e) {}
-              }
-            }
-
-            private void doBlock(final String label, String mode) {
-              long now = System.currentTimeMillis();
-              if (now - lastBlock < 800) return;
-              lastBlock = now;
-              if (now - firstBlock > 6000) {
-                tries = 0;
-                firstBlock = now;
-              }
-              tries++;
-              performGlobalAction(GLOBAL_ACTION_HOME);
-              final String msg = label + (mode.equals("limit") ? " limit reached. Blocked by Daybook" : " is blocked by Daybook");
-              new Handler(Looper.getMainLooper()).post(new Runnable() {
-                public void run() {
-                  try {
-                    Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_SHORT).show();
-                  } catch (Exception e) {}
-                }
-              });
             }
 
             private static synchronized void appendSeg(SharedPreferences p, String rule, long s, long e) {
@@ -612,15 +477,11 @@ jobs:
 
             private String evaluate(AccessibilityNodeInfo root, String pkg, long now) {
               String found = null;
-              boolean tabHit = false;
               ArrayDeque<AccessibilityNodeInfo> q = new ArrayDeque<AccessibilityNodeInfo>();
               q.add(root);
               int count = 0;
               while (!q.isEmpty() && count < 900) {
                 AccessibilityNodeInfo n = q.poll();
-                try {
-                  if (n != root && !n.isVisibleToUser()) continue;
-                } catch (Exception e) {}
                 count++;
                 String id = null;
                 String desc = null;
@@ -656,19 +517,6 @@ jobs:
                     } catch (Exception e) {}
                   }
                 }
-                if (found != null && !tabHit) {
-                  try {
-                    for (int i = 0; i < rules.length(); i++) {
-                      JSONObject r = rules.getJSONObject(i);
-                      if (!found.equals(r.getString("id"))) continue;
-                      JSONArray ms = r.getJSONArray("match");
-                      for (int j = 0; j < ms.length(); j++) {
-                        JSONObject m = ms.getJSONObject(j);
-                        if (m.optInt("sel", 0) == 1 && matchNode(m, id, desc, sel)) tabHit = true;
-                      }
-                    }
-                  } catch (Exception e) {}
-                }
                 int cc = 0;
                 try {
                   cc = n.getChildCount();
@@ -680,7 +528,6 @@ jobs:
                   } catch (Exception e) {}
                 }
               }
-              evTab = tabHit;
               return found;
             }
 
@@ -699,18 +546,10 @@ jobs:
                   curPkg = pkg;
                 }
                 loadRules();
-                if (now - lastPkgCheck > 700) {
-                  lastPkgCheck = now;
-                  tryBlock(null, pkg, now, false);
-                }
-                if (type == AccessibilityEvent.TYPE_VIEW_SCROLLED && pkg.equals(curPkg) && openRule != null) {
-                  tryBlock(openRule, pkg, now, true);
-                  return;
-                }
                 if (!rulePkgs.contains(pkg)) return;
                 if (curPkg.length() == 0) curPkg = pkg;
                 if (!pkg.equals(curPkg)) return;
-                if (now - lastEval < 120) return;
+                if (now - lastEval < 400) return;
                 lastEval = now;
                 AccessibilityNodeInfo root = getRootInActiveWindow();
                 if (root == null) return;
@@ -724,7 +563,6 @@ jobs:
                     root.recycle();
                   } catch (Exception e) {}
                 }
-                if (active != null) tryBlock(active, pkg, now, false);
                 String cur = openRule;
                 boolean changed = active == null ? cur != null : !active.equals(cur);
                 if (changed) {

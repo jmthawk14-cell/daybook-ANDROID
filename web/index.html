@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798753248;</script>
+<script>window.DAYBOOK_BUILD=1798759806;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -339,22 +339,16 @@ html .sq.part:hover{background:linear-gradient(to top,var(--hgood) var(--f),var(
 .typ button{padding:5px 12px;border-radius:6px;font-size:12px;color:var(--mute)}
 .typ button.on{background:var(--slate);color:var(--ink)}
 
-/* notebook look */
-.nbs{gap:12px}
-.jcard.nbk{position:relative;padding:18px 16px 16px 34px;border-radius:5px 14px 14px 5px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--edge),0 1px 0 var(--edge)}
-.nbk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:15px;background:var(--nbc);border-radius:5px 0 0 5px;box-shadow:inset -3px 0 0 rgba(0,0,0,.16)}
-.nbk::after{content:"";position:absolute;left:21px;top:9px;bottom:9px;border-left:2px dashed var(--line)}
-.nbk .jn{font:400 22px/1.15 var(--serif)}
-.pgs{gap:0;border-radius:5px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--edge);background:var(--surf)}
-.jcard.pgc{border-radius:0;background:transparent;padding:14px 14px 14px 46px;position:relative;border-bottom:1px solid var(--line)}
-.pgc:last-child{border-bottom:0}
-.pgc::before{content:"";position:absolute;left:30px;top:0;bottom:0;border-left:1px solid rgba(190,70,70,.35)}
-.jpaper{position:relative;background:var(--surf);border-radius:4px 12px 12px 4px;box-shadow:inset 0 0 0 1px var(--edge);padding:14px 16px 12px 44px;margin-top:10px;overflow:hidden;
-  background-image:radial-gradient(circle at 14px 50%,var(--bg) 0 5px,transparent 5.5px);background-size:28px 56px;background-repeat:repeat-y;background-position:0 12px}
-.jpaper::before{content:"";position:absolute;left:32px;top:0;bottom:0;border-left:1px solid rgba(190,70,70,.4);pointer-events:none}
+/* journal look: plain cards */
+.nbs{gap:8px}
+.jcard.nbk{padding:14px;border-radius:12px;background:var(--surf);box-shadow:none}
+.nbk .jn{font-size:16px}
+.pgs{gap:8px;border-radius:0;overflow:visible;box-shadow:none;background:none}
+.jcard.pgc{border-radius:12px;background:var(--surf);padding:14px;border-bottom:0}
+.jpaper{background:var(--surf);border-radius:12px;box-shadow:none;padding:14px 16px 12px;margin-top:10px}
 .jpaper .jt{margin-top:2px}
 .jpaper .jdate{border-bottom-color:var(--line)}
-.jpaper .jb{font-size:17px;line-height:28px;padding:0 0 4px;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 27px,var(--line) 27px,var(--line) 28px);background-attachment:local}
+.jpaper .jb{font-size:16px;line-height:1.55;padding:0 0 4px}
 .jq{margin-top:16px}
 .jqt{font:italic 400 18px/1.3 var(--serif);color:var(--ink);margin-bottom:2px}
 .jqn{margin-top:22px;color:var(--mute);font-size:15px}

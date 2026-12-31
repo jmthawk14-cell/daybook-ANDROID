@@ -1,7 +1,7 @@
 /* Daybook service worker: network first, with an offline copy.
    Online: always loads the newest files from the site and refreshes the saved copy.
    Offline (airplane mode, no signal): opens the last saved copy so the app still works. */
-var V = 'daybook-1798753248';
+var V = 'daybook-1798759806';
 var CACHE = 'daybook-offline';
 var SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest'];
 var isUpd = false;

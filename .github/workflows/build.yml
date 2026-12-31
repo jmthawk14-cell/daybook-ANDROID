@@ -63,9 +63,10 @@ jobs:
                   r.save('mipmap-' + d + '/' + f + '.png')
           PY
 
-      - name: Hide the native scroll bar
+      - name: Hide the native scroll bar and add the screen time plugin
         run: |
           f=$(find app/android/app/src/main/java -name MainActivity.java | head -1)
+          d=$(dirname "$f")
           echo "Patching $f"
           cat > "$f" <<'JAVA'
           package dev.jmthawk14.daybook;
@@ -74,6 +75,12 @@ jobs:
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(ScreenTimePlugin.class);
+              super.onCreate(savedInstanceState);
+            }
+
             @Override
             public void onStart() {
               super.onStart();
@@ -84,6 +91,213 @@ jobs:
             }
           }
           JAVA
+          cat > "$d/ScreenTimePlugin.java" <<'JAVA'
+          package dev.jmthawk14.daybook;
+
+          import android.app.AppOpsManager;
+          import android.app.usage.UsageEvents;
+          import android.app.usage.UsageStatsManager;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.content.pm.ResolveInfo;
+          import android.os.Process;
+          import android.provider.Settings;
+          import com.getcapacitor.JSArray;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.text.SimpleDateFormat;
+          import java.util.ArrayList;
+          import java.util.Calendar;
+          import java.util.Collections;
+          import java.util.Comparator;
+          import java.util.HashMap;
+          import java.util.HashSet;
+          import java.util.List;
+          import java.util.Locale;
+          import java.util.Map;
+          import java.util.Set;
+
+          @CapacitorPlugin(name = "ScreenTime")
+          public class ScreenTimePlugin extends Plugin {
+
+            private boolean granted() {
+              try {
+                AppOpsManager a = (AppOpsManager) getContext().getSystemService(Context.APP_OPS_SERVICE);
+                int m = a.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), getContext().getPackageName());
+                return m == AppOpsManager.MODE_ALLOWED;
+              } catch (Exception e) {
+                return false;
+              }
+            }
+
+            @PluginMethod
+            public void hasAccess(PluginCall call) {
+              JSObject o = new JSObject();
+              o.put("granted", granted());
+              call.resolve(o);
+            }
+
+            @PluginMethod
+            public void openSettings(PluginCall call) {
+              try {
+                Intent i = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+              } catch (Exception e) {
+                call.reject("Could not open settings");
+              }
+            }
+
+            private long overlap(long s, long e, long a, long b) {
+              long lo = Math.max(s, a);
+              long hi = Math.min(e, b);
+              return hi > lo ? hi - lo : 0;
+            }
+
+            @PluginMethod
+            public void getUsage(PluginCall call) {
+              if (!granted()) {
+                call.reject("no access");
+                return;
+              }
+              try {
+                Integer dd = call.getInt("days", 7);
+                int days = Math.max(1, Math.min(31, dd == null ? 7 : dd));
+                Context ctx = getContext();
+                PackageManager pm = ctx.getPackageManager();
+
+                long[] bounds = new long[days + 1];
+                Calendar cal = Calendar.getInstance();
+                cal.set(Calendar.HOUR_OF_DAY, 0);
+                cal.set(Calendar.MINUTE, 0);
+                cal.set(Calendar.SECOND, 0);
+                cal.set(Calendar.MILLISECOND, 0);
+                cal.add(Calendar.DAY_OF_YEAR, -(days - 1));
+                String[] labels = new String[days];
+                SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                for (int i = 0; i < days; i++) {
+                  bounds[i] = cal.getTimeInMillis();
+                  labels[i] = fmt.format(cal.getTime());
+                  cal.add(Calendar.DAY_OF_YEAR, 1);
+                }
+                bounds[days] = cal.getTimeInMillis();
+                long start = bounds[0];
+                long now = System.currentTimeMillis();
+
+                Set<String> skip = new HashSet<String>();
+                skip.add("com.android.systemui");
+                try {
+                  Intent home = new Intent(Intent.ACTION_MAIN);
+                  home.addCategory(Intent.CATEGORY_HOME);
+                  List<ResolveInfo> hs = pm.queryIntentActivities(home, 0);
+                  for (ResolveInfo r : hs) {
+                    skip.add(r.activityInfo.packageName);
+                  }
+                } catch (Exception e) {}
+
+                long[] dayMs = new long[days];
+                Map<String, Long> today = new HashMap<String, Long>();
+                Map<String, Long> open = new HashMap<String, Long>();
+
+                UsageStatsManager usm = (UsageStatsManager) ctx.getSystemService(Context.USAGE_STATS_SERVICE);
+                UsageEvents ev = usm.queryEvents(start, now);
+                UsageEvents.Event e = new UsageEvents.Event();
+                while (ev.hasNextEvent()) {
+                  ev.getNextEvent(e);
+                  String pkg = e.getPackageName();
+                  String key = pkg + "/" + e.getClassName();
+                  int t = e.getEventType();
+                  long ts = e.getTimeStamp();
+                  if (t == UsageEvents.Event.MOVE_TO_FOREGROUND) {
+                    open.put(key, ts);
+                  } else if (t == UsageEvents.Event.MOVE_TO_BACKGROUND) {
+                    Long s = open.remove(key);
+                    if (s != null && !skip.contains(pkg)) {
+                      for (int i = 0; i < days; i++) {
+                        long ms = overlap(s, ts, bounds[i], bounds[i + 1]);
+                        if (ms > 0) {
+                          dayMs[i] += ms;
+                          if (i == days - 1) {
+                            Long old = today.get(pkg);
+                            today.put(pkg, (old == null ? 0 : old) + ms);
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+                for (Map.Entry<String, Long> en : open.entrySet()) {
+                  String pkg = en.getKey().substring(0, en.getKey().indexOf('/'));
+                  if (skip.contains(pkg)) continue;
+                  for (int i = 0; i < days; i++) {
+                    long ms = overlap(en.getValue(), now, bounds[i], bounds[i + 1]);
+                    if (ms > 0) {
+                      dayMs[i] += ms;
+                      if (i == days - 1) {
+                        Long old = today.get(pkg);
+                        today.put(pkg, (old == null ? 0 : old) + ms);
+                      }
+                    }
+                  }
+                }
+
+                JSArray dayArr = new JSArray();
+                for (int i = 0; i < days; i++) {
+                  JSObject d = new JSObject();
+                  d.put("date", labels[i]);
+                  d.put("ms", dayMs[i]);
+                  dayArr.put(d);
+                }
+
+                List<Map.Entry<String, Long>> list = new ArrayList<Map.Entry<String, Long>>(today.entrySet());
+                Collections.sort(list, new Comparator<Map.Entry<String, Long>>() {
+                  public int compare(Map.Entry<String, Long> a, Map.Entry<String, Long> b) {
+                    return Long.compare(b.getValue(), a.getValue());
+                  }
+                });
+                JSArray apps = new JSArray();
+                int n = 0;
+                for (Map.Entry<String, Long> en : list) {
+                  if (n >= 8 || en.getValue() < 60000) break;
+                  String name = en.getKey();
+                  try {
+                    name = pm.getApplicationLabel(pm.getApplicationInfo(en.getKey(), 0)).toString();
+                  } catch (Exception x) {}
+                  JSObject a = new JSObject();
+                  a.put("pkg", en.getKey());
+                  a.put("name", name);
+                  a.put("ms", en.getValue().longValue());
+                  apps.put(a);
+                  n++;
+                }
+
+                JSObject res = new JSObject();
+                res.put("days", dayArr);
+                res.put("apps", apps);
+                call.resolve(res);
+              } catch (Exception ex) {
+                call.reject("Could not read usage: " + ex.getMessage());
+              }
+            }
+          }
+          JAVA
+          python3 - <<'PY'
+          p = 'app/android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          if 'PACKAGE_USAGE_STATS' not in s:
+              if 'xmlns:tools' not in s:
+                  s = s.replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android"', '<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"', 1)
+              add = '<uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />\n    <queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent></queries>\n    <application'
+              s = s.replace('<application', add, 1)
+              assert 'xmlns:tools' in s and 'PACKAGE_USAGE_STATS' in s
+              open(p, 'w').write(s)
+          print(s)
+          PY
 
       - name: Use the same signing key every time
         env:

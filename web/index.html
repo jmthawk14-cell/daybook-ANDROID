@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798696581;</script>
+<script>window.DAYBOOK_BUILD=1798697006;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -2585,12 +2585,13 @@ function rvDay(d,H,F){
   return {hc:hc,hp:hp,td:td,tm:tm,tl:tl,tot:hp+td+tm+tl,got:hc+td};
 }
 var ST={ok:null,data:null,err:0,busy:false};
-function stPlug(){try{if(window.__stp)return window.__stp;var C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform()||!C.registerPlugin)return null;window.__stp=C.registerPlugin('ScreenTime');return window.__stp}catch(e){return null}}
+function stPlug(){try{if(window.__stp)return window.__stp;var C=window.Capacitor;if(!C)return null;var p=null;if(C.Plugins&&C.Plugins.ScreenTime)p=C.Plugins.ScreenTime;else if(C.registerPlugin)p=C.registerPlugin('ScreenTime');if(p&&p.hasAccess){window.__stp=p;return p}return null}catch(e){return null}}
+function stDbg(){try{var C=window.Capacitor||{};return 'platform '+(C.getPlatform?C.getPlatform():'?')+', native '+(C.isNativePlatform?C.isNativePlatform():'?')+', register '+(typeof C.registerPlugin)}catch(e){return 'unknown'}}
 function stFmt(ms){var m=Math.round(ms/60000),h=Math.floor(m/60);return h?h+'h '+(m%60)+'m':m+'m'}
 function stHtml(){
   if(!isLock())return '';
   var hd='<div class="rvh">Screen time</div>',o;
-  if(!stPlug())return '<div class="stc" id="stbox">'+hd+'<p class="rvn">Screen time only works in the Android app. '+(window.Capacitor?'The app did not report itself as native.':'No app bridge found. Install the newest APK.')+'</p></div>';
+  if(!stPlug())return '<div class="stc" id="stbox">'+hd+'<p class="rvn">Screen time only works in the Android app. '+(window.Capacitor?'Could not reach the plugin ('+stDbg()+').':'No app bridge found. Install the newest APK.')+'</p></div>';
   if(ST.err)o=hd+'<p class="rvn">Could not read screen time ('+esc(String(ST.err))+'). Install the newest APK, then close and reopen Daybook.</p><div style="margin-top:12px"><button class="pill sm" data-act="st-retry">Try again</button></div>';
   else if(ST.ok===false)o=hd+'<p class="rvn">See how long you are on your phone each day. Android asks you to allow usage access once. Find Daybook in the list and turn it on.</p><div style="margin-top:12px"><button class="pill sm" data-act="st-allow">Allow access</button></div>';
   else if(!ST.data||!ST.data.days||!ST.data.days.length)o=hd+'<p class="rvn">Loading\u2026</p>';

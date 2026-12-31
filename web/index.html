@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798670251;</script>
+<script>window.DAYBOOK_BUILD=1798680869;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -65,6 +65,7 @@ ul{list-style:none;margin:0;padding:0}
 
 .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:6px}
 .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.hello[data-act]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hello{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--hello,#89816a);display:flex;align-items:center;gap:8px}
 .sync{width:6px;height:6px;border-radius:50%;background:var(--khaki)}
 .sync.local{background:var(--faint)}
@@ -2073,7 +2074,7 @@ function topRight(){
   return '<div class="tr">'+(m!=='w'?'<button class="clock" id="clock" data-act="open-clock" aria-label="Alarms and stopwatch">'+clockHtml()+'</button>':'')+(STANDALONE&&m!=='c'?'<div id="wx">'+wxBtn()+'</div>':'')+'</div>';
 }
 function heroHtml(hello,h1){
-  return '<div class="hero"><div><div class="hello">'+hello+'</div><h1>'+h1+'</h1></div>'+topRight()+'</div>';
+  return '<div class="hero"><div><div class="hello" data-act="edit-name" role="button" tabindex="0" aria-label="Edit your name">'+hello+'</div><h1>'+h1+'</h1></div>'+topRight()+'</div>';
 }
 function marks(days){
   var ev={},tk={};
@@ -5747,6 +5748,7 @@ document.addEventListener('click',function(e){
   else if(a==='open-weather'){ui.sheet='weather';sheetRender();if(STANDALONE&&P.loc&&!WX.data)wxLoad(true)}
   else if(a==='sheet-close'){closeSheet()}
   else if(a==='open-sync'){ui.sheet='sync';sheetRender()}
+  else if(a==='edit-name'){ui.sheet='sync';sheetRender();setTimeout(function(){var n=document.getElementById('pname');if(n){n.focus();try{n.select()}catch(e){}}},120)}
   else if(a==='fb-save'){var ta=$('#fbCfg'),cf=ta?fbParse(ta.value):null;if(cf){P.fb=cf;savePrefs();FBM='';fbLoad()}else FBM='Could not find apiKey, authDomain, projectId and appId in that text.';sheetRender()}
   else if(a==='fb-clear'){P.fb=null;savePrefs();FBM='';sheetRender()}
   else if(a==='fb-signin'){fbSignIn()}

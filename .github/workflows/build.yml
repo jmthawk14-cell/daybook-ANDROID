@@ -213,40 +213,50 @@ jobs:
 
                 long[] dayMs = new long[days];
                 Map<String, Long> today = new HashMap<String, Long>();
-                Map<String, Long> open = new HashMap<String, Long>();
+                List<Object[]> sess = new ArrayList<Object[]>();
 
                 UsageStatsManager usm = (UsageStatsManager) ctx.getSystemService(Context.USAGE_STATS_SERVICE);
                 UsageEvents ev = usm.queryEvents(start, now);
                 UsageEvents.Event e = new UsageEvents.Event();
+                String cur = null;
+                long curStart = 0;
                 while (ev.hasNextEvent()) {
                   ev.getNextEvent(e);
                   String pkg = e.getPackageName();
-                  String key = pkg + "/" + e.getClassName();
                   int t = e.getEventType();
                   long ts = e.getTimeStamp();
-                  if (t == UsageEvents.Event.MOVE_TO_FOREGROUND) {
-                    open.put(key, ts);
-                  } else if (t == UsageEvents.Event.MOVE_TO_BACKGROUND) {
-                    Long s = open.remove(key);
-                    if (s != null && !skip.contains(pkg)) {
-                      for (int i = 0; i < days; i++) {
-                        long ms = overlap(s, ts, bounds[i], bounds[i + 1]);
-                        if (ms > 0) {
-                          dayMs[i] += ms;
-                          if (i >= fi && i <= ti) {
-                            Long old = today.get(pkg);
-                            today.put(pkg, (old == null ? 0 : old) + ms);
-                          }
-                        }
-                      }
+                  if (t == 1) {
+                    if (cur != null && !cur.equals(pkg)) {
+                      sess.add(new Object[] {cur, Long.valueOf(curStart), Long.valueOf(ts)});
+                      cur = null;
+                    }
+                    if (cur == null) {
+                      cur = pkg;
+                      curStart = ts;
+                    }
+                  } else if (t == 2) {
+                    if (cur != null && cur.equals(pkg)) {
+                      sess.add(new Object[] {cur, Long.valueOf(curStart), Long.valueOf(ts)});
+                      cur = null;
+                    }
+                  } else if (t == 16 || t == 17 || t == 26) {
+                    if (cur != null) {
+                      sess.add(new Object[] {cur, Long.valueOf(curStart), Long.valueOf(ts)});
+                      cur = null;
                     }
                   }
                 }
-                for (Map.Entry<String, Long> en : open.entrySet()) {
-                  String pkg = en.getKey().substring(0, en.getKey().indexOf('/'));
+                if (cur != null) {
+                  sess.add(new Object[] {cur, Long.valueOf(curStart), Long.valueOf(now)});
+                }
+                long cap = 6L * 3600000L;
+                for (Object[] so : sess) {
+                  String pkg = (String) so[0];
                   if (skip.contains(pkg)) continue;
+                  long s0 = ((Long) so[1]).longValue();
+                  long e0 = Math.min(((Long) so[2]).longValue(), s0 + cap);
                   for (int i = 0; i < days; i++) {
-                    long ms = overlap(en.getValue(), now, bounds[i], bounds[i + 1]);
+                    long ms = overlap(s0, e0, bounds[i], bounds[i + 1]);
                     if (ms > 0) {
                       dayMs[i] += ms;
                       if (i >= fi && i <= ti) {

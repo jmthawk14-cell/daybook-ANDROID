@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798736623;</script>
+<script>window.DAYBOOK_BUILD=1798743365;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -1091,6 +1091,7 @@ body.splashing .mswap,body.splashing .rvbtn{opacity:0;pointer-events:none}
 .rvbtn,html.rec .rvbtn{position:fixed;top:auto;right:auto;left:var(--rvl,16px);width:var(--rvw,140px);bottom:calc(80px + env(safe-area-inset-bottom,0px));height:38px;padding:0;border-radius:999px;background:color-mix(in srgb,var(--surf) 88%,transparent);color:var(--mute);box-shadow:none;z-index:6;font-size:12px;letter-spacing:.1em;display:block;text-align:center;line-height:38px}
 body.wkr .rvbtn{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
 html.rec .rvbtn{bottom:calc(80px + var(--rb))}
+.rvbtn b{color:var(--ink);font-weight:500;letter-spacing:.04em;margin-left:6px}
 .rvbtn:active{background:var(--surf-hi);color:var(--ink)}
 html.lock .instb{left:calc(max(12px,env(safe-area-inset-left,0px)) + 76px)}
 .instb{right:auto;left:max(12px,env(safe-area-inset-left,0px));text-transform:none;letter-spacing:.02em;font-size:12px;color:var(--ink);background:color-mix(in srgb,var(--khaki) 30%,var(--surf))}
@@ -1307,7 +1308,7 @@ body.touring .sheet{max-height:46%}
 <body>
 <div id="app"></div>
 <button id="mswap" class="mswap" data-act="mode-swap" type="button">Lock in</button>
-<button id="rvb" class="mswap rvbtn" data-act="review-open" type="button" hidden>Review</button>
+<button id="rvb" class="mswap rvbtn" data-act="review-open" type="button" hidden><span>Screen time</span></button>
 <button id="instb" class="mswap instb" data-act="inst-open" type="button" hidden>Install Daybook</button>
 <nav class="nav" aria-label="Sections"><div class="sbar" id="scopeBar" role="group" aria-label="Range" hidden>
   <button data-act="scope" data-s="day">Day</button><button data-act="scope" data-s="week">Week</button><button data-act="scope" data-s="month">Month</button>
@@ -2437,12 +2438,13 @@ function vHabits(){
 
 var SPANS=[['q','This quarter'],['y','This year'],['l','Long term']];
 function vGoals(){
-  if((isLock()?['habits','path','kills']:['habits','goals']).indexOf(ui.gseg)<0)ui.gseg='habits';
+  if((isLock()?['habits','path','kills','review']:['habits','goals']).indexOf(ui.gseg)<0)ui.gseg='habits';
   if(ui.gseg==='habits'&&ui.hdet){var hh=S.habits.filter(function(x){return x.id===ui.hdet})[0];if(hh)return vHabDetail(hh);ui.hdet=''}
   var out='<div class="hero"><div><div class="eyebrow">Habits, goals and what to cut</div><h1>Progress</h1></div></div>'+exBanner();
-  out+='<div class="seg" style="margin-top:22px">'+(isLock()?[['habits','Habits'],['kills','Kill list'],['path','Path']]:[['habits','Habits'],['goals','Goals']]).map(function(x){return '<button class="'+(ui.gseg===x[0]?'on':'')+'" data-act="gseg" data-s="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
+  out+='<div class="seg" style="margin-top:22px">'+(isLock()?[['habits','Habits'],['kills','Kill list'],['path','Path'],['review','Review']]:[['habits','Habits'],['goals','Goals']]).map(function(x){return '<button class="'+(ui.gseg===x[0]?'on':'')+'" data-act="gseg" data-s="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
   if(ui.gseg==='habits')return out+vHabits();
   if(ui.gseg==='path')return out+vPath();
+  if(ui.gseg==='review')return out+vReview('');
   if(ui.gseg==='goals'){
     var any=false;
     out+='<div class="add" style="margin-top:18px"><input class="in" id="addGoal" data-keep data-add="goal" placeholder="New goal" autocomplete="off" enterkeyhint="done" maxlength="200">'
@@ -2676,7 +2678,7 @@ function stHtml(R){
   if(!ST.err&&ST.ok!==false&&dayOff()>0&&P.wake)o+='<p class="rvn" style="margin-top:14px">Each day runs from your wake-up time ('+fmtT(P.wake)+') to the next.</p>';
   return '<div class="stc" id="stbox">'+o+'</div>';
 }
-function stDraw(){var b=document.getElementById('stbox');if(!b)return;var t=document.createElement('div');t.innerHTML=stHtml();if(t.firstChild)b.innerHTML=t.firstChild.innerHTML}
+function stDraw(){stPill();var b=document.getElementById('stbox');if(!b)return;var t=document.createElement('div');t.innerHTML=stHtml();if(t.firstChild)b.innerHTML=t.firstChild.innerHTML}
 var STR={raw:null,at:0,secs:null};
 var STRL=[
  {id:'ig_reels',pkg:'com.instagram.android',label:'Instagram Reels',match:[{idHas:'clips_tab',sel:1},{idHas:'clips_viewer'},{descIs:'Reels',sel:1}]},
@@ -4496,11 +4498,11 @@ function jNewPage(nid){
 }
 
 function rvbPos(){try{var g=document.querySelector('.nav .ngrid'),b=document.getElementById('rvb');if(!g||!b)return;var bs=g.querySelectorAll(':scope>button'),a=g.getBoundingClientRect(),r=(bs[1]||bs[0]).getBoundingClientRect();b.style.setProperty('--rvl',Math.round(a.left)+'px');b.style.setProperty('--rvw',Math.round(r.right-a.left)+'px')}catch(e){}}
-try{window.addEventListener('resize',rvbPos)}catch(e){}
+try{window.addEventListener('resize',rvbPos);setInterval(function(){stPillLoad(true)},60000)}catch(e){}
 function render(){
   TODAY=dayNow();
   if((ui.view==='trading'||ui.view==='gym'||ui.view==='routine'||ui.view==='review')&&!isLock())ui.view='today';
-  var rvb=document.getElementById('rvb');if(rvb){rvb.hidden=!(isLock()&&ui.view==='today');setTimeout(rvbPos,0)}
+  var rvb=document.getElementById('rvb');if(rvb){rvb.hidden=!(isLock()&&ui.view==='today');setTimeout(rvbPos,0);setTimeout(stPillLoad,50)}
   rollRepeats();
   if(isLock()&&ui.view==='calendar')ui.view='today';
   var lkm=isLock(),sbOn=P.sbar!==0||lkm,sbShow=P.sbar!==0&&!lkm;
@@ -5207,9 +5209,24 @@ function shStTrack(){
   out+='<div class="eyebrow" style="margin-top:22px">Whole apps</div><p class="jpn">Counts all time in the app. Android can tell which app is open but not which part of it, so for parts of an app use the section options above.</p><div class="jpl2">';
   if(!pool.length)out+='<p class="empty">No app use found yet. Open the Screen time tab first.</p>';
   pool.forEach(function(x){out+='<div class="jpo'+(sel[x.pkg]?' on':'')+'"><button class="jpob" data-act="st-tg" data-id="'+esc(x.pkg)+'"><span class="jpr"></span><span class="jpl"><b>'+esc(x.name)+'</b><i>'+stFmt(x.ms)+' in the last 30 days</i></span></button></div>'});
-  return out+'</div><div style="margin-top:16px"><button class="pill" data-act="sheet-close">Done</button></div>';
+  return out+'</div><div style="margin-top:16px"><button class="pill" data-act="st-trdone">Done</button></div>';
 }
-
+function shStPop(){return shHead('Screen time')+vReview('st')+'<div style="margin-top:16px"><button class="pill" data-act="sheet-close">Done</button></div>'}
+function stPill(){
+  var b=document.getElementById('rvb');if(!b)return;
+  var t='<span>Screen time</span>';
+  try{if(ST.ok&&ST.data&&ST.data.days){var d=ST.data.days.filter(function(x){return x.date===TODAY})[0];if(d)t+=' <b>'+stFmt(d.ms)+'</b>'}}catch(e){}
+  if(b.dataset.h!==t){b.dataset.h=t;b.innerHTML=t}
+}
+function stPillLoad(force){
+  try{
+    var b=document.getElementById('rvb');if(!b||b.hidden||document.hidden||!stPlug())return;
+    stPill();
+    if(!force&&Date.now()-(ST.pillAt||0)<30000)return;
+    ST.pillAt=Date.now();if(ST.busy)return;
+    ST.key='';stLoad();
+  }catch(e){}
+}
 function stDbgText(){
   try{var o=JSON.parse((STR.secs&&STR.secs.dbg)||'{}'),k=Object.keys(o).sort();return k.length?k.join('\n'):'Nothing seen yet. Open Instagram, tap around, then come back and open this again.'}catch(e){return 'No log'}
 }
@@ -5306,7 +5323,7 @@ function sheetRender(){
   var keep={};
   el.querySelectorAll('[data-keep]').forEach(function(x){keep[x.id]=x.value});
   var fid=document.activeElement&&document.activeElement.id&&el.contains(document.activeElement)?document.activeElement.id:'';
-  var body=ui.sheet==='clock'?shClock():ui.sheet==='theme'?shTheme():ui.sheet==='weather'?shWeather():ui.sheet==='sync'?shSync():ui.sheet==='timp'?shImport():ui.sheet==='timpErr'?shImportErr():ui.sheet==='tarr'?shArrange():ui.sheet==='reset'?shReset():ui.sheet==='inst'?shInstall():ui.sheet==='invite'?shInvite():ui.sheet==='welc'?shWelcome():ui.sheet==='impst'?shImpSteps():ui.sheet==='scan'?shScan():ui.sheet==='sttrack'?shStTrack():ui.sheet==='jpick'?shJPick():ui.sheet==='jpedit'?shJPedit():shRing();
+  var body=ui.sheet==='clock'?shClock():ui.sheet==='theme'?shTheme():ui.sheet==='weather'?shWeather():ui.sheet==='sync'?shSync():ui.sheet==='timp'?shImport():ui.sheet==='timpErr'?shImportErr():ui.sheet==='tarr'?shArrange():ui.sheet==='reset'?shReset():ui.sheet==='inst'?shInstall():ui.sheet==='invite'?shInvite():ui.sheet==='welc'?shWelcome():ui.sheet==='impst'?shImpSteps():ui.sheet==='stpop'?shStPop():ui.sheet==='scan'?shScan():ui.sheet==='sttrack'?shStTrack():ui.sheet==='jpick'?shJPick():ui.sheet==='jpedit'?shJPedit():shRing();
   var oldSh=el.querySelector('.sheet'),stOld=oldSh?oldSh.scrollTop:0,stEl=el.scrollTop,sameSh=oldSh&&el.dataset.sh===String(ui.sheet);
   el.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+body+'</div>';
   el.dataset.sh=String(ui.sheet);
@@ -5523,7 +5540,7 @@ var TOURS=[
   {t:'Kill list',b:'Your floors, in order. These are the big things you are building toward. Floor 1 comes first and the top floor is your main goal.',set:{gseg:'kills'},tap:SG('kills'),hl:[SG('kills')]},
   {t:'Path',b:'Your kill list as a climb, with detailed steps between floors. Tick off steps as you go to stay on track. Flip the floor order through a button at the bottom.',set:{gseg:'path'},tap:SG('path'),hl:[SG('path'),'#app [data-act="pflip"]']},
   {t:'Import steps',b:'You can copy prompt from "import steps" directly into ai to help you build specific steps. Explain your situation in the prompt then send it, review its response, and paste it back into the area for a response to upload your steps automatically.',hl:['#app [data-act="imp-open"]']},
-  {t:'Review',b:'A weekly or monthly look back at what you finished. For a clean slate, Reset progress in the Appearance sheet zeroes the numbers without touching your goals or plans.',v:'today',set:{rvtab:'hb',rrange:'w7'},tap:'#rvb',hl:['#rvb','#app .rvseg']},
+  {t:'Screen time',b:'This pill shows how long you have been on your phone today. Tap it to see other days, weeks and months, plus Reels and the apps you track. Your habit and task look back is the Review tab in Progress.',v:'today',tap:'#rvb',hl:['#rvb']},
   {t:'Journal',b:'Dedicated Notebooks for daily journaling, goal tracking, and trade/work notes.',v:'journal',set:{jnb:'',jpg:''},tap:NV('journal'),hl:[NV('journal')]},
   {t:'Trading: Overview',b:'Your P&amp;L, daily limit, drawdown and consistency for each account, or all of them together. It fills in once you add an account and import trades.',v:'trading',set:{tsub:'overview'},tap:NV('trading'),hl:[NV('trading'),TS('overview')]},
   {t:'Discipline check-in',b:'Each day, tap <b>Followed it</b> or <b>Broke it</b>. The dots show the last 14 days and the streak counts days on plan. Process over P&amp;L.',hl:['#app .disc']},
@@ -5988,7 +6005,7 @@ document.addEventListener('click',function(e){
     if(h){var d=a==='hab-tog'?TODAY:el.dataset.date;h.log=h.log||{};var cv=lg(h,d);if(a==='hab-tog'){if(cv===1)delete h.log[d];else h.log[d]=1}else{if(cv===0)h.log[d]=1;else if(cv===1)h.log[d]=2;else delete h.log[d]}persist('habits');render()}
   }
   else if(a==='hab-del'){arm('hab'+id,function(){S.habits=S.habits.filter(function(x){return x.id!==id});persist('habits')})}
-  else if(a==='rrange'){ui.rrange=el.dataset.s;render()}
+  else if(a==='rrange'){ui.rrange=el.dataset.s;render();if(ui.sheet==='stpop')sheetRender()}
   else if(a==='rfil'){P.rfil=el.dataset.s;savePrefs();render()}
   else if(a==='gseg'){ui.gseg=el.dataset.s;ui.hdet='';render()}
   else if(a==='hab-open'){ui.hdet=id;ui.hmo=6;render();window.scrollTo(0,0)}
@@ -6128,8 +6145,9 @@ document.addEventListener('click',function(e){
   else if(a==='open-weather'){ui.sheet='weather';sheetRender();if(STANDALONE&&P.loc&&!WX.data)wxLoad(true)}
   else if(a==='sheet-close'){closeSheet()}
   else if(a==='open-sync'){ui.sheet='sync';sheetRender()}
-  else if(a==='rday-step'){var nd=addDays(ui.rrange==='dy'&&ui.rday?ui.rday:TODAY,+el.dataset.d);if(nd<=TODAY){if(nd===TODAY)ui.rrange='td';else{ui.rrange='dy';ui.rday=nd}render()}}
-  else if(a==='review-open'){if(ui.view==='review'){ui.view=ui.rvprev&&ui.rvprev!=='review'?ui.rvprev:'today'}else{ui.rvprev=ui.view;ui.view='review'}render();window.scrollTo(0,0)}
+  else if(a==='rday-step'){var nd=addDays(ui.rrange==='dy'&&ui.rday?ui.rday:TODAY,+el.dataset.d);if(nd<=TODAY){if(nd===TODAY)ui.rrange='td';else{ui.rrange='dy';ui.rday=nd}render();if(ui.sheet==='stpop')sheetRender()}}
+  else if(a==='review-open'){ui.sheet='stpop';ST.key='';sheetRender();stLoad()}
+  else if(a==='st-trdone'){ui.sheet='stpop';sheetRender()}
   else if(a==='rvtab'){ui.rvtab=el.dataset.s;render()}
   else if(a==='st-track'){ui.sheet='sttrack';sheetRender()}
   else if(a==='st-tg'){var tl=P.stTrack||[],ti=tl.indexOf(id);if(ti>-1)tl.splice(ti,1);else tl.push(id);P.stTrack=tl;savePrefs();if(ST.data){ST.key='';ST.busy=false;stLoad()}sheetRender()}
@@ -6332,7 +6350,7 @@ if(t&&t.dataset&&t.dataset.impin!==undefined){ui.impv=t.value;var isu=document.g
 if(t&&t.dataset&&t.dataset.rstin!==undefined){ui.rstv=t.value;var rg=document.getElementById('rstgo');if(rg)rg.disabled=t.value.trim().toUpperCase()!=='RESET'}
 if(t&&t.dataset&&t.dataset.tnote){var tr=S.trades.find(function(x){return x.id===t.dataset.tnote});if(tr){var nv=t.value.trim();if(nv)tr.n=t.value.slice(0,2000);else delete tr.n;clearTimeout(tnT);tnT=setTimeout(tnSave,600)}}
 if(t&&t.hasAttribute&&t.hasAttribute('data-pline')){var lv=t.value.trim().slice(0,60);if(lv)P.line=lv;else delete P.line;savePrefs();var ll=document.getElementById('lockline');if(ll)ll.textContent=lockLine()}if(t&&t.hasAttribute&&t.hasAttribute('data-pname')){var v=t.value.trim().slice(0,30);if(v)P.name=v;else delete P.name;savePrefs();var h=document.querySelector('.hello');if(h&&h.firstChild&&h.firstChild.nodeType===3)h.firstChild.nodeValue=plainGreet()}});
-document.addEventListener('change',function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-rday')&&t.value&&t.value<=TODAY&&+t.value.slice(0,4)>=2000){if(t.value===TODAY)ui.rrange='td';else{ui.rrange='dy';ui.rday=t.value}render()}});
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-rday')&&t.value&&t.value<=TODAY&&+t.value.slice(0,4)>=2000){if(t.value===TODAY)ui.rrange='td';else{ui.rrange='dy';ui.rday=t.value}render();if(ui.sheet==='stpop')sheetRender()}});
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.th)setTheme(t.dataset.th,t.value)});
 function hexNorm(v){v=String(v||'').trim().toLowerCase();if(v[0]!=='#')v='#'+v;if(/^#[0-9a-f]{3}$/.test(v))v='#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3];return v}
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.hx){var h=hexNorm(t.value),ok=okHex(h)&&t.value.replace('#','').length>=3;t.classList.toggle('bad',!okHex(h));if(okHex(h)&&t.value.replace('#','').length===6)setTheme(t.dataset.hx,h)}});

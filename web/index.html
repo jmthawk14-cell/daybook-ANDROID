@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798736423;</script>
+<script>window.DAYBOOK_BUILD=1798736623;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -1088,8 +1088,10 @@ html.mfade #app{animation:mfin .55s ease both}
 body.splashing .mswap,body.splashing .rvbtn{opacity:0;pointer-events:none}
 #app[data-v=today] .eyebrow.ul{text-decoration-color:var(--khaki);color:color-mix(in srgb,var(--ink) 88%,var(--bg))}
 #app[data-v=today] .sech .colb{color:var(--mute)}
-.rvbtn,html.rec .rvbtn{position:fixed;top:auto;right:auto;left:max(12px,env(safe-area-inset-left,0px));bottom:var(--rvbot,96px);height:30px;padding:0 15px;border-radius:15px;background:var(--slate);color:var(--on-slate);box-shadow:none;z-index:6}
-.rvbtn:active{background:var(--slate-hi)}
+.rvbtn,html.rec .rvbtn{position:fixed;top:auto;right:auto;left:var(--rvl,16px);width:var(--rvw,140px);bottom:calc(80px + env(safe-area-inset-bottom,0px));height:38px;padding:0;border-radius:999px;background:color-mix(in srgb,var(--surf) 88%,transparent);color:var(--mute);box-shadow:none;z-index:6;font-size:12px;letter-spacing:.1em;display:block;text-align:center;line-height:38px}
+body.wkr .rvbtn{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
+html.rec .rvbtn{bottom:calc(80px + var(--rb))}
+.rvbtn:active{background:var(--surf-hi);color:var(--ink)}
 html.lock .instb{left:calc(max(12px,env(safe-area-inset-left,0px)) + 76px)}
 .instb{right:auto;left:max(12px,env(safe-area-inset-left,0px));text-transform:none;letter-spacing:.02em;font-size:12px;color:var(--ink);background:color-mix(in srgb,var(--khaki) 30%,var(--surf))}
 .instb:hover{background:color-mix(in srgb,var(--khaki) 45%,var(--surf))}
@@ -4493,7 +4495,7 @@ function jNewPage(nid){
   ui.jnb=nid;ui.jpg=p.id;ui.jfocus=true;render();window.scrollTo(0,0);
 }
 
-function rvbPos(){try{var nv=document.querySelector('.nav'),b=document.getElementById('rvb');if(nv&&b)b.style.setProperty('--rvbot',(nv.offsetHeight+10)+'px')}catch(e){}}
+function rvbPos(){try{var g=document.querySelector('.nav .ngrid'),b=document.getElementById('rvb');if(!g||!b)return;var bs=g.querySelectorAll(':scope>button'),a=g.getBoundingClientRect(),r=(bs[1]||bs[0]).getBoundingClientRect();b.style.setProperty('--rvl',Math.round(a.left)+'px');b.style.setProperty('--rvw',Math.round(r.right-a.left)+'px')}catch(e){}}
 try{window.addEventListener('resize',rvbPos)}catch(e){}
 function render(){
   TODAY=dayNow();

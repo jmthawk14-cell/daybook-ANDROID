@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798726168;</script>
+<script>window.DAYBOOK_BUILD=1798726930;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -2661,18 +2661,54 @@ function stHtml(R){
   return '<div class="stc" id="stbox">'+o+'</div>';
 }
 function stDraw(){var b=document.getElementById('stbox');if(!b)return;var t=document.createElement('div');t.innerHTML=stHtml();if(t.firstChild)b.innerHTML=t.firstChild.innerHTML}
+var STR={raw:null,at:0};
+function stBnd(d,off){var q=d.split('-').map(Number);return new Date(q[0],q[1]-1,q[2],Math.floor(off/60),off%60,0,0).getTime()}
+function stCalc(raw,R){
+  var off=Math.round(dayOff()/60000),days=[],i;
+  for(i=30;i>=0;i--)days.push(addDays(TODAY,-i));
+  var bs=days.map(function(d){return stBnd(d,off)});bs.push(stBnd(addDays(TODAY,1),off));
+  var skip={'com.android.systemui':1};(raw.home||[]).forEach(function(h){skip[h]=1});
+  var pkl=raw.pkgs||[],sess=[],cur=null,cs=0;
+  (raw.events||[]).forEach(function(e){
+    var ts=e[0],t=e[1],pn=pkl[e[2]];
+    if(t===1){if(cur!==null&&cur!==pn){sess.push([cur,cs,ts]);cur=null}if(cur===null){cur=pn;cs=ts}}
+    else if(t===2){if(cur!==null&&cur===pn){sess.push([cur,cs,ts]);cur=null}}
+    else if(t===16||t===17||t===26){if(cur!==null){sess.push([cur,cs,ts]);cur=null}}
+  });
+  if(cur!==null)sess.push([cur,cs,raw.now||Date.now()]);
+  var cap=6*3600000,dm=days.map(function(){return 0}),ap={};
+  sess.forEach(function(x){
+    if(skip[x[0]])return;
+    var e0=Math.min(x[2],x[1]+cap);
+    for(var k=0;k<days.length;k++){
+      var lo=Math.max(x[1],bs[k]),hi=Math.min(e0,bs[k+1]);
+      if(hi>lo){dm[k]+=hi-lo;if(days[k]>=R.a&&days[k]<=R.b)ap[x[0]]=(ap[x[0]]||0)+hi-lo}
+    }
+  });
+  return {days:days.map(function(d,k){return {date:d,ms:dm[k]}}),
+    apps:Object.keys(ap).filter(function(k){return ap[k]>=60000}).sort(function(a,b){return ap[b]-ap[a]}).slice(0,8).map(function(k){return {pkg:k,name:(raw.names||{})[k]||k,ms:ap[k]}})};
+}
 function stLoad(){
   var pl=stPlug();if(!pl||ST.busy||ST.err||!isLock())return;
   var R=rvRange(),k=stKey(R);
   if(ST.key===k&&ST.data&&ST.ok)return;
+  if(STR.raw&&ST.ok&&Date.now()-STR.at<30000){ST.data=stCalc(STR.raw,R);ST.key=k;stDraw();return}
   ST.busy=true;
+  var done=function(){ST.busy=false;if(stKey(rvRange())!==k)stLoad();else stDraw()};
+  var oldWay=function(){return pl.getUsage({days:31,from:R.a,to:R.b,today:TODAY,offsetMin:Math.round(dayOff()/60000)}).then(function(u){ST.data=u;ST.key=k;done()})};
   pl.hasAccess().then(function(r){
     ST.ok=!!(r&&r.granted);
     if(!ST.ok){ST.busy=false;stDraw();return}
-    return pl.getUsage({days:31,from:R.a,to:R.b,today:TODAY,offsetMin:Math.round(dayOff()/60000)}).then(function(u){ST.data=u;ST.key=k;ST.busy=false;var R2=rvRange();if(stKey(R2)!==k){stLoad()}else stDraw()});
+    var off=Math.round(dayOff()/60000);
+    return pl.getEvents({from:stBnd(addDays(TODAY,-30),off)-86400000,to:Date.now()}).then(function(raw){
+      STR.raw=raw;STR.at=Date.now();ST.data=stCalc(raw,R);ST.key=k;done();
+    },function(e){
+      if(e&&(e.code==='UNIMPLEMENTED'||/not implemented/i.test(e.message||'')))return oldWay();
+      throw e;
+    });
   }).catch(function(e){ST.err=(e&&(e.message||e.code))||'error';ST.busy=false;stDraw()});
 }
-try{document.addEventListener('visibilitychange',function(){if(!document.hidden&&document.getElementById('stbox')){ST.key='';ST.ok=null;stLoad()}})}catch(e){}
+try{document.addEventListener('visibilitychange',function(){if(!document.hidden&&document.getElementById('stbox')){ST.key='';ST.ok=null;STR.at=0;stLoad()}})}catch(e){}
 function vReview(mode){
   var R=rvRange(),a=R.a,b=R.b,a0=P.rbase&&P.rbase>a?P.rbase:a,e=b<TODAY?b:TODAY,ds=spanDays(a,b),dsb=ds.filter(function(d){return d>=a0&&d<=e}),H=S.habits;
   var F=P.rfil==='hab'||P.rfil==='task'?P.rfil:'both',rnd=function(v){return Math.round(v*10)/10};

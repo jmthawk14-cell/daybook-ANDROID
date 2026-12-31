@@ -153,163 +153,90 @@ jobs:
               }
             }
 
-            private long overlap(long s, long e, long a, long b) {
-              long lo = Math.max(s, a);
-              long hi = Math.min(e, b);
-              return hi > lo ? hi - lo : 0;
+            @PluginMethod
+            public void version(PluginCall call) {
+              JSObject o = new JSObject();
+              o.put("v", 2);
+              call.resolve(o);
             }
 
             @PluginMethod
-            public void getUsage(PluginCall call) {
+            public void getEvents(PluginCall call) {
               if (!granted()) {
                 call.reject("no access");
                 return;
               }
               try {
-                Integer dd = call.getInt("days", 7);
-                int days = Math.max(1, Math.min(31, dd == null ? 7 : dd));
                 Context ctx = getContext();
                 PackageManager pm = ctx.getPackageManager();
-
-                long[] bounds = new long[days + 1];
-                Calendar cal = Calendar.getInstance();
-                String todayS = call.getString("today");
-                if (todayS != null && todayS.length() == 10) {
-                  try {
-                    cal.set(Integer.parseInt(todayS.substring(0, 4)), Integer.parseInt(todayS.substring(5, 7)) - 1, Integer.parseInt(todayS.substring(8, 10)));
-                  } catch (Exception px) {}
-                }
-                Integer offI = call.getInt("offsetMin", 0);
-                int off = offI == null ? 0 : Math.max(0, Math.min(1439, offI.intValue()));
-                cal.set(Calendar.HOUR_OF_DAY, 0);
-                cal.set(Calendar.MINUTE, 0);
-                cal.set(Calendar.SECOND, 0);
-                cal.set(Calendar.MILLISECOND, 0);
-                cal.add(Calendar.DAY_OF_YEAR, -(days - 1));
-                String[] labels = new String[days];
-                SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-                for (int i = 0; i <= days; i++) {
-                  Calendar c2 = (Calendar) cal.clone();
-                  c2.set(Calendar.HOUR_OF_DAY, off / 60);
-                  c2.set(Calendar.MINUTE, off % 60);
-                  bounds[i] = c2.getTimeInMillis();
-                  if (i < days) labels[i] = fmt.format(cal.getTime());
-                  cal.add(Calendar.DAY_OF_YEAR, 1);
-                }
-                int fi = days - 1;
-                int ti = days - 1;
-                String fromS = call.getString("from");
-                String toS = call.getString("to");
-                for (int i = 0; i < days; i++) {
-                  if (fromS != null && labels[i].equals(fromS)) fi = i;
-                  if (toS != null && labels[i].equals(toS)) ti = i;
-                }
-                if (fromS != null && fromS.compareTo(labels[0]) < 0) fi = 0;
-                if (toS != null && toS.compareTo(labels[days - 1]) > 0) ti = days - 1;
-                if (ti < fi) ti = fi;
-                long start = bounds[0];
                 long now = System.currentTimeMillis();
-
-                Set<String> skip = new HashSet<String>();
-                skip.add("com.android.systemui");
-                try {
-                  Intent home = new Intent(Intent.ACTION_MAIN);
-                  home.addCategory(Intent.CATEGORY_HOME);
-                  List<ResolveInfo> hs = pm.queryIntentActivities(home, 0);
-                  for (ResolveInfo r : hs) {
-                    skip.add(r.activityInfo.packageName);
+                Double fd = call.getDouble("from");
+                Double td = call.getDouble("to");
+                long from = fd == null ? now - 7L * 86400000L : fd.longValue();
+                long to = td == null ? now : td.longValue();
+                Set<Integer> types = new HashSet<Integer>();
+                JSArray ta = call.getArray("types");
+                if (ta != null) {
+                  for (int i = 0; i < ta.length(); i++) {
+                    types.add(Integer.valueOf(ta.getInt(i)));
                   }
-                } catch (Exception e) {}
-
-                long[] dayMs = new long[days];
-                Map<String, Long> today = new HashMap<String, Long>();
-                List<Object[]> sess = new ArrayList<Object[]>();
-
+                } else {
+                  types.add(Integer.valueOf(1));
+                  types.add(Integer.valueOf(2));
+                  types.add(Integer.valueOf(15));
+                  types.add(Integer.valueOf(16));
+                  types.add(Integer.valueOf(17));
+                  types.add(Integer.valueOf(18));
+                  types.add(Integer.valueOf(26));
+                }
+                Map<String, Integer> idx = new HashMap<String, Integer>();
+                JSArray pkgs = new JSArray();
+                JSArray evs = new JSArray();
                 UsageStatsManager usm = (UsageStatsManager) ctx.getSystemService(Context.USAGE_STATS_SERVICE);
-                UsageEvents ev = usm.queryEvents(start, now);
+                UsageEvents ev = usm.queryEvents(from, to);
                 UsageEvents.Event e = new UsageEvents.Event();
-                String cur = null;
-                long curStart = 0;
-                while (ev.hasNextEvent()) {
+                int count = 0;
+                while (ev.hasNextEvent() && count < 300000) {
                   ev.getNextEvent(e);
-                  String pkg = e.getPackageName();
                   int t = e.getEventType();
-                  long ts = e.getTimeStamp();
-                  if (t == 1) {
-                    if (cur != null && !cur.equals(pkg)) {
-                      sess.add(new Object[] {cur, Long.valueOf(curStart), Long.valueOf(ts)});
-                      cur = null;
-                    }
-                    if (cur == null) {
-                      cur = pkg;
-                      curStart = ts;
-                    }
-                  } else if (t == 2) {
-                    if (cur != null && cur.equals(pkg)) {
-                      sess.add(new Object[] {cur, Long.valueOf(curStart), Long.valueOf(ts)});
-                      cur = null;
-                    }
-                  } else if (t == 16 || t == 17 || t == 26) {
-                    if (cur != null) {
-                      sess.add(new Object[] {cur, Long.valueOf(curStart), Long.valueOf(ts)});
-                      cur = null;
-                    }
+                  if (!types.contains(Integer.valueOf(t))) continue;
+                  String pkg = e.getPackageName();
+                  Integer pi = idx.get(pkg);
+                  if (pi == null) {
+                    pi = Integer.valueOf(pkgs.length());
+                    idx.put(pkg, pi);
+                    pkgs.put(pkg);
                   }
+                  JSArray row = new JSArray();
+                  row.put(e.getTimeStamp());
+                  row.put(t);
+                  row.put(pi.intValue());
+                  evs.put(row);
+                  count++;
                 }
-                if (cur != null) {
-                  sess.add(new Object[] {cur, Long.valueOf(curStart), Long.valueOf(now)});
-                }
-                long cap = 6L * 3600000L;
-                for (Object[] so : sess) {
-                  String pkg = (String) so[0];
-                  if (skip.contains(pkg)) continue;
-                  long s0 = ((Long) so[1]).longValue();
-                  long e0 = Math.min(((Long) so[2]).longValue(), s0 + cap);
-                  for (int i = 0; i < days; i++) {
-                    long ms = overlap(s0, e0, bounds[i], bounds[i + 1]);
-                    if (ms > 0) {
-                      dayMs[i] += ms;
-                      if (i >= fi && i <= ti) {
-                        Long old = today.get(pkg);
-                        today.put(pkg, (old == null ? 0 : old) + ms);
-                      }
-                    }
-                  }
-                }
-
-                JSArray dayArr = new JSArray();
-                for (int i = 0; i < days; i++) {
-                  JSObject d = new JSObject();
-                  d.put("date", labels[i]);
-                  d.put("ms", dayMs[i]);
-                  dayArr.put(d);
-                }
-
-                List<Map.Entry<String, Long>> list = new ArrayList<Map.Entry<String, Long>>(today.entrySet());
-                Collections.sort(list, new Comparator<Map.Entry<String, Long>>() {
-                  public int compare(Map.Entry<String, Long> a, Map.Entry<String, Long> b) {
-                    return Long.compare(b.getValue(), a.getValue());
-                  }
-                });
-                JSArray apps = new JSArray();
-                int n = 0;
-                for (Map.Entry<String, Long> en : list) {
-                  if (n >= 8 || en.getValue() < 60000) break;
+                JSObject names = new JSObject();
+                for (Map.Entry<String, Integer> en : idx.entrySet()) {
                   String name = en.getKey();
                   try {
                     name = pm.getApplicationLabel(pm.getApplicationInfo(en.getKey(), 0)).toString();
                   } catch (Exception x) {}
-                  JSObject a = new JSObject();
-                  a.put("pkg", en.getKey());
-                  a.put("name", name);
-                  a.put("ms", en.getValue().longValue());
-                  apps.put(a);
-                  n++;
+                  names.put(en.getKey(), name);
                 }
-
+                JSArray home = new JSArray();
+                try {
+                  Intent hi = new Intent(Intent.ACTION_MAIN);
+                  hi.addCategory(Intent.CATEGORY_HOME);
+                  List<ResolveInfo> hs = pm.queryIntentActivities(hi, 0);
+                  for (ResolveInfo r : hs) {
+                    home.put(r.activityInfo.packageName);
+                  }
+                } catch (Exception x) {}
                 JSObject res = new JSObject();
-                res.put("days", dayArr);
-                res.put("apps", apps);
+                res.put("pkgs", pkgs);
+                res.put("events", evs);
+                res.put("names", names);
+                res.put("home", home);
+                res.put("now", now);
                 call.resolve(res);
               } catch (Exception ex) {
                 call.reject("Could not read usage: " + ex.getMessage());

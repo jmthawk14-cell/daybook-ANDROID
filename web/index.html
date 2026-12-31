@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798734489;</script>
+<script>window.DAYBOOK_BUILD=1798736423;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -1088,8 +1088,8 @@ html.mfade #app{animation:mfin .55s ease both}
 body.splashing .mswap,body.splashing .rvbtn{opacity:0;pointer-events:none}
 #app[data-v=today] .eyebrow.ul{text-decoration-color:var(--khaki);color:color-mix(in srgb,var(--ink) 88%,var(--bg))}
 #app[data-v=today] .sech .colb{color:var(--mute)}
-.rvbtn{right:auto;left:max(12px,env(safe-area-inset-left,0px))}
-.rvbtn.on{color:var(--ink);background:var(--surf)}
+.rvbtn,html.rec .rvbtn{position:fixed;top:auto;right:auto;left:max(12px,env(safe-area-inset-left,0px));bottom:var(--rvbot,96px);height:30px;padding:0 15px;border-radius:15px;background:var(--slate);color:var(--on-slate);box-shadow:none;z-index:6}
+.rvbtn:active{background:var(--slate-hi)}
 html.lock .instb{left:calc(max(12px,env(safe-area-inset-left,0px)) + 76px)}
 .instb{right:auto;left:max(12px,env(safe-area-inset-left,0px));text-transform:none;letter-spacing:.02em;font-size:12px;color:var(--ink);background:color-mix(in srgb,var(--khaki) 30%,var(--surf))}
 .instb:hover{background:color-mix(in srgb,var(--khaki) 45%,var(--surf))}
@@ -4493,10 +4493,12 @@ function jNewPage(nid){
   ui.jnb=nid;ui.jpg=p.id;ui.jfocus=true;render();window.scrollTo(0,0);
 }
 
+function rvbPos(){try{var nv=document.querySelector('.nav'),b=document.getElementById('rvb');if(nv&&b)b.style.setProperty('--rvbot',(nv.offsetHeight+10)+'px')}catch(e){}}
+try{window.addEventListener('resize',rvbPos)}catch(e){}
 function render(){
   TODAY=dayNow();
   if((ui.view==='trading'||ui.view==='gym'||ui.view==='routine'||ui.view==='review')&&!isLock())ui.view='today';
-  var rvb=document.getElementById('rvb');if(rvb){rvb.hidden=!isLock();rvb.classList.toggle('on',ui.view==='review')}
+  var rvb=document.getElementById('rvb');if(rvb){rvb.hidden=!(isLock()&&ui.view==='today');setTimeout(rvbPos,0)}
   rollRepeats();
   if(isLock()&&ui.view==='calendar')ui.view='today';
   var lkm=isLock(),sbOn=P.sbar!==0||lkm,sbShow=P.sbar!==0&&!lkm;
@@ -5519,7 +5521,7 @@ var TOURS=[
   {t:'Kill list',b:'Your floors, in order. These are the big things you are building toward. Floor 1 comes first and the top floor is your main goal.',set:{gseg:'kills'},tap:SG('kills'),hl:[SG('kills')]},
   {t:'Path',b:'Your kill list as a climb, with detailed steps between floors. Tick off steps as you go to stay on track. Flip the floor order through a button at the bottom.',set:{gseg:'path'},tap:SG('path'),hl:[SG('path'),'#app [data-act="pflip"]']},
   {t:'Import steps',b:'You can copy prompt from "import steps" directly into ai to help you build specific steps. Explain your situation in the prompt then send it, review its response, and paste it back into the area for a response to upload your steps automatically.',hl:['#app [data-act="imp-open"]']},
-  {t:'Review',b:'A weekly or monthly look back at what you finished. For a clean slate, Reset progress in the Appearance sheet zeroes the numbers without touching your goals or plans.',v:'review',set:{rvtab:'hb',rrange:'w7'},tap:'#rvb',hl:['#rvb','#app .rvseg']},
+  {t:'Review',b:'A weekly or monthly look back at what you finished. For a clean slate, Reset progress in the Appearance sheet zeroes the numbers without touching your goals or plans.',v:'today',set:{rvtab:'hb',rrange:'w7'},tap:'#rvb',hl:['#rvb','#app .rvseg']},
   {t:'Journal',b:'Dedicated Notebooks for daily journaling, goal tracking, and trade/work notes.',v:'journal',set:{jnb:'',jpg:''},tap:NV('journal'),hl:[NV('journal')]},
   {t:'Trading: Overview',b:'Your P&amp;L, daily limit, drawdown and consistency for each account, or all of them together. It fills in once you add an account and import trades.',v:'trading',set:{tsub:'overview'},tap:NV('trading'),hl:[NV('trading'),TS('overview')]},
   {t:'Discipline check-in',b:'Each day, tap <b>Followed it</b> or <b>Broke it</b>. The dots show the last 14 days and the streak counts days on plan. Process over P&amp;L.',hl:['#app .disc']},

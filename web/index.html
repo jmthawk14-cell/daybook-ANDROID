@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798760210;</script>
+<script>window.DAYBOOK_BUILD=1798847895;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -34,6 +34,7 @@ html{background:var(--bg);color-scheme:dark;-webkit-text-size-adjust:100%}
   --khaki:#89816a;
   --item:var(--slate);
   --ink:#e9e6df;
+  --nf:#e9e6df;
   --mute:#a29e94;
   --faint:#74716a;
   --surf:#323136;
@@ -1154,7 +1155,7 @@ html{scrollbar-gutter:stable}
 #app[data-v=gym] .gnr .gnote{flex:1;width:auto;min-width:0;padding:4px 0 10px}
 .grc{flex:none;padding:5px 11px;border-radius:8px;background:var(--gacc,var(--surf));font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums;margin-bottom:6px}
 .grc.cu{color:var(--ink)}
-.grp{margin:6px 0 12px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--ink) 5%,var(--surf))}
+.grp{margin:6px 0 12px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--nf) 5%,var(--surf))}
 .grpt{font-size:12px;color:var(--mute);margin-bottom:8px}
 .grpc{display:flex;flex-wrap:wrap;gap:6px}
 .grpc button{padding:7px 13px;border-radius:999px;background:var(--gacc,var(--surf));font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -1186,10 +1187,10 @@ html{scrollbar-gutter:stable}
 .gn,.gin{width:100%;box-sizing:border-box;background:var(--bg);border:0;border-bottom:1px solid var(--line);border-radius:6px;padding:8px 4px;font:inherit;font-size:16px;color:var(--ink);text-align:center;outline:0;font-variant-numeric:tabular-nums}
 .gnum .gn{width:44px}
 .gn:focus,.gin:focus{border-bottom-color:var(--slate)}
-.gset .gin{background:color-mix(in srgb,var(--ink) 7%,var(--surf));border:0;border-radius:8px;padding:10px 4px;-moz-appearance:textfield;appearance:textfield}
+.gset .gin{background:color-mix(in srgb,var(--nf) 7%,var(--surf));border:0;border-radius:8px;padding:10px 4px;-moz-appearance:textfield;appearance:textfield}
 .gset .gin::-webkit-inner-spin-button,.gset .gin::-webkit-outer-spin-button{-webkit-appearance:none;appearance:none;margin:0;display:none}
 .gset .gin::placeholder{color:var(--mute);opacity:.75}
-.gset .gin:focus{background:color-mix(in srgb,var(--ink) 11%,var(--surf));border:0}
+.gset .gin:focus{background:color-mix(in srgb,var(--nf) 11%,var(--surf));border:0}
 .grd{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .grdr{display:flex;align-items:center;gap:12px}
 .grdr span{width:36px;font-size:13px;color:var(--mute)}
@@ -1215,7 +1216,7 @@ button.gpv{color:var(--mute)}
 .grl{font-size:17px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--ink);font-variant-numeric:tabular-nums;transition:opacity .15s}
 .grl.off{opacity:.4}
 .gst.rb .grh{font-style:normal;font-size:9.5px;letter-spacing:.03em;text-transform:none;color:var(--mute);margin-top:2px;white-space:nowrap}
-.gsw{flex:none;width:42px;height:24px;border-radius:999px;background:var(--track);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent);position:relative;transition:background-color .15s}
+.gsw{flex:none;width:42px;height:24px;border-radius:999px;background:var(--track);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nf) 22%,transparent);position:relative;transition:background-color .15s}
 .gsw i{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--mute);transition:transform .15s,background-color .15s}
 .gsw.on{background:var(--slate)}
 .gsw.on i{transform:translateX(18px);background:var(--on-slate)}
@@ -1226,7 +1227,7 @@ button.gpv{color:var(--mute)}
 .gsa{gap:8px}
 .gadd{flex:1;padding:9px;border-radius:10px;background:var(--track);color:var(--mute);font-size:13px}
 .gadd.gm{flex:none;padding:9px 16px}
-#app[data-v=gym],.wbar,.wkstrip{--gacc:color-mix(in srgb,var(--ink) 6%,var(--surf))}
+#app[data-v=gym],.wbar,.wkstrip{--gacc:color-mix(in srgb,var(--nf) 6%,var(--surf))}
 html body .gadd,html body .gtp,html body .gtp.w,html body .gtp.d,html body .gtp.f,html body .gsb{background:var(--gacc);color:var(--ink)}
 #app[data-v=gym] .gadd{padding:8px;font-size:13px;font-weight:400}
 #app[data-v=gym] .gadd.gm{color:var(--mute)}
@@ -1234,7 +1235,7 @@ html body .gadd,html body .gtp,html body .gtp.w,html body .gtp.d,html body .gtp.
 #app[data-v=gym] .gpv{color:var(--mute)}
 #app[data-v=gym] .gnote::placeholder{color:var(--mute);opacity:.8}
 #app[data-v=gym] .gst{color:var(--mute)}
-#app[data-v=gym] .ck:not(.on){border-color:color-mix(in srgb,var(--ink) 45%,var(--surf))}
+#app[data-v=gym] .ck:not(.on){border-color:color-mix(in srgb,var(--nf) 45%,var(--surf))}
 #app[data-v=gym] .gex .grm span{color:var(--mute)}
 #app[data-v=gym] .gtp.w{color:var(--khaki)}
 #app[data-v=gym] .gtp.d{color:var(--item)}
@@ -4797,7 +4798,7 @@ function arm(key,fn){
 
 /* ---------- theme ---------- */
 var DEF={bg:'#29282c',slate:'#3e4f65',khaki:'#89816a'};
-var TVARS=['--on-hbad','--item','--on-item','--hgood','--hbad','--on-hgood','--hello','--bg','--slate','--khaki','--ink','--mute','--faint','--surf','--surf-hi','--line','--track','--track-hi','--slate-hi','--on-slate','--blood','--blood-hi','--blood-text','--blood-line','--on-blood','--on-khaki'];
+var TVARS=['--nf','--on-hbad','--item','--on-item','--hgood','--hbad','--on-hgood','--hello','--bg','--slate','--khaki','--ink','--mute','--faint','--surf','--surf-hi','--line','--track','--track-hi','--slate-hi','--on-slate','--blood','--blood-hi','--blood-text','--blood-line','--on-blood','--on-khaki'];
 function okHex(v){return /^#[0-9a-f]{6}$/i.test(v||'')}
 function h2r(h){var n=parseInt(String(h).replace('#',''),16);return [n>>16&255,n>>8&255,n&255]}
 function r2h(r){return '#'+r.map(function(v){v=Math.max(0,Math.min(255,Math.round(v)));return (v<16?'0':'')+v.toString(16)}).join('')}
@@ -4834,7 +4835,7 @@ function applyTheme(){
   if(bgDiff||inkSet){
     var fg=inkSet||(light?'#1b1a1d':'#e9e6df');
     set('--bg',bg);set('--ink',fg);if(inkSet)set('--hello',mix(DEF.bg,fg,.7));
-    var nf=light?'#1b1a1d':'#e9e6df';
+    var nf=light?'#1b1a1d':'#e9e6df';set('--nf',nf);
     set('--mute',mix(bg,fg,.62));set('--faint',mix(bg,fg,.42));
     if(bgDiff){
       set('--surf',mix(bg,nf,light?.05:.06));set('--surf-hi',mix(bg,nf,light?.09:.11));

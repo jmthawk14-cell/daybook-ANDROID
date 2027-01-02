@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798853057;</script>
+<script>window.DAYBOOK_BUILD=1798853552;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -5250,39 +5250,28 @@ function gShareRR(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y
 function gShareCard(s){
   var W=1080,cv=document.createElement('canvas');cv.width=W;cv.height=W;
   var c=cv.getContext('2d'),cs=getComputedStyle(document.documentElement),v=function(k,d){var x=cs.getPropertyValue(k).trim();return x||d};
-  var bg=v('--surf','#323136'),ink=v('--ink','#e9e6df'),mute=v('--mute','#a29e94'),faint=v('--faint','#74716a'),line=v('--line','#3b3a40'),good=v('--hgood','#496e57');
-  var SER='"Instrument Serif",Georgia,serif',SAN='Inter,system-ui,sans-serif';
+  var bg=v('--surf','#323136'),ink=v('--ink','#e9e6df'),faint=v('--faint','#74716a'),tr=v('--track','#3b3a40'),good=v('--hgood','#496e57');
+  var SER='"Instrument Serif",Georgia,serif',SAN='Inter,system-ui,sans-serif',ls=function(px){if(c.letterSpacing!==undefined)c.letterSpacing=px+'px'};
   gShareRR(c,0,0,W,W,96);c.fillStyle=bg;c.fill();c.save();gShareRR(c,0,0,W,W,96);c.clip();
-  var P0=84,x=P0,y=P0;
-  c.textBaseline='alphabetic';
+  var P0=80,x=P0,y=P0;c.textBaseline='alphabetic';
   var dt=pk(s.date).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
-  c.fillStyle=faint;c.font='500 27px '+SAN;if(c.letterSpacing!==undefined)c.letterSpacing='5px';c.fillText('WORKOUT',x,y+22);
-  c.textAlign='right';c.fillText(dt.toUpperCase(),W-P0,y+22);c.textAlign='left';if(c.letterSpacing!==undefined)c.letterSpacing='0px';
-  var nm=(s.name||'Workout').trim(),fs=120;
+  c.fillStyle=faint;c.font='500 27px '+SAN;ls(5);c.fillText('WORKOUT',x,y+22);
+  c.textAlign='right';c.fillText(dt.toUpperCase(),W-P0,y+22);c.textAlign='left';ls(0);
+  var nm=(s.name||'Workout').trim(),fs=124;
   do{c.font='400 '+fs+'px '+SER;fs-=4}while(c.measureText(nm).width>W-2*P0&&fs>56);
-  c.fillStyle=ink;c.fillText(nm,x,y+150);
-  y+=206;
-  c.fillStyle=line;c.fillRect(x,y,W-2*P0,3);y+=46;
-  var stats=[['TIME',s.dur?s.dur+' min':'\u2014'],['VOLUME',Math.round(gVol(s)).toLocaleString('en-US')+' '+gU()],['SETS',String(gSetsN(s))]],cw=(W-2*P0)/3;
-  stats.forEach(function(t,i){var sx=x+i*cw;c.fillStyle=faint;c.font='500 24px '+SAN;if(c.letterSpacing!==undefined)c.letterSpacing='4px';c.fillText(t[0],sx,y+20);if(c.letterSpacing!==undefined)c.letterSpacing='0px';
-    var f2=58;do{c.font='500 '+f2+'px '+SAN;f2-=2}while(c.measureText(t[1]).width>cw-16&&f2>30);c.fillStyle=ink;c.fillText(t[1],sx,y+88)});
-  y+=132;c.fillStyle=line;c.fillRect(x,y,W-2*P0,3);y+=30;
-  var lifts=s.xs.map(function(q){
-    var ds=q.sets.filter(function(z){return z.t!=='w'&&z.d!==0&&z.r>0}),b=null;
-    ds.forEach(function(z){if(!b||z.w>b.w||(z.w===b.w&&z.r>b.r))b=z});
-    return {n:q.n,b:b,k:ds.length};
-  }).filter(function(q){return q.k>0});
-  var foot=(s.prs&&s.prs.length?64:0)+96,room=W-foot-y,rh=62,mx=Math.max(1,Math.min(7,Math.floor(room/rh))),shown=lifts.slice(0,mx);
-  if(lifts.length>mx&&mx>1)shown=lifts.slice(0,mx-1);
-  shown.forEach(function(q,i){
-    var ry=y+i*rh+44;c.font='400 36px '+SAN;c.fillStyle=ink;
-    var nmx=q.n,mw=W-2*P0-330;while(c.measureText(nmx).width>mw&&nmx.length>3)nmx=nmx.slice(0,-1);if(nmx!==q.n)nmx=nmx.replace(/\s+$/,'')+'\u2026';
-    c.textAlign='left';c.fillText(nmx,x,ry);
-    c.textAlign='right';c.fillStyle=mute;c.fillText(q.k+' sets \u00B7 '+(q.b?gN(q.b.w)+' \u00D7 '+q.b.r:''),W-P0,ry);c.textAlign='left';
+  c.fillStyle=ink;c.fillText(nm,x,y+156);
+  var gy=y+232,gap=24,cw=(W-2*P0-gap)/2,ch=(W-gy-P0-(s.prs&&s.prs.length?84:0)-gap)/2;
+  var lifts=s.xs.filter(function(q){return q.sets.some(function(z){return z.d!==0&&z.r>0})}).length||s.xs.length;
+  var st=[['TIME',s.dur?String(s.dur):'\u2014',s.dur?'min':''],['VOLUME',Math.round(gVol(s)).toLocaleString('en-US'),gU()],['SETS',String(gSetsN(s)),''],['EXERCISES',String(lifts),'']];
+  st.forEach(function(t,i){
+    var cx=x+(i%2)*(cw+gap),cy=gy+Math.floor(i/2)*(ch+gap);
+    gShareRR(c,cx,cy,cw,ch,44);c.fillStyle=tr;c.fill();
+    c.fillStyle=faint;c.font='500 26px '+SAN;ls(5);c.fillText(t[0],cx+40,cy+70);ls(0);
+    var f2=112;do{c.font='500 '+f2+'px '+SAN;f2-=4}while(c.measureText(t[1]).width>cw-80-(t[2]?110:0)&&f2>48);
+    c.fillStyle=ink;c.fillText(t[1],cx+40,cy+ch-54);
+    if(t[2]){var vw=c.measureText(t[1]).width;c.font='400 40px '+SAN;c.fillStyle=faint;c.fillText(t[2],cx+40+vw+14,cy+ch-54)}
   });
-  var more=lifts.length-shown.length;
-  if(more>0){var my=y+shown.length*rh+44;c.font='400 32px '+SAN;c.fillStyle=faint;c.fillText('+ '+more+' more lift'+(more===1?'':'s'),x,my)}
-  if(s.prs&&s.prs.length){c.font='500 32px '+SAN;c.fillStyle=good;var pt='New PR: '+s.prs.join(', ');while(c.measureText(pt).width>W-2*P0&&pt.length>8)pt=pt.slice(0,-2);c.fillText(pt,x,W-P0-46)}
+  if(s.prs&&s.prs.length){c.font='500 32px '+SAN;c.fillStyle=good;var pt='New PR: '+s.prs.join(', ');while(c.measureText(pt).width>W-2*P0-220&&pt.length>8)pt=pt.slice(0,-2);c.fillText(pt,x,W-P0+2)}
   c.font='400 40px '+SER;c.fillStyle=faint;c.textAlign='right';c.fillText('Daybook',W-P0,W-P0+6);c.textAlign='left';
   c.restore();
   return new Promise(function(res){cv.toBlob(function(b){res(b)},'image/png')});
@@ -5294,11 +5283,17 @@ function gShareOpen(s){
 }
 function gShareSend(){
   var g=ui.gsh;if(!g||!g.blob)return;
-  try{
-    var f=new File([g.blob],'workout.png',{type:'image/png'});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:g.name}).catch(function(){});return}
-  }catch(e){}
-  toast('Press and hold the picture to save it');
+  var web=function(){
+    try{var f=new File([g.blob],'workout.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:g.name}).catch(function(){});return}}catch(e){}
+    toast('Press and hold the picture to save it');
+  };
+  var pl=null;try{pl=stPlug()}catch(e){}
+  if(pl&&pl.shareImage){
+    var fr=new FileReader();
+    fr.onload=function(){var d=String(fr.result||'');pl.shareImage({data:d.slice(d.indexOf(',')+1),title:g.name}).then(function(){},web)};
+    fr.onerror=web;fr.readAsDataURL(g.blob);return;
+  }
+  web();
 }
 function shGShare(){
   var g=ui.gsh||{};

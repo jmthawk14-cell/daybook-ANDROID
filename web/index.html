@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798853552;</script>
+<script>window.DAYBOOK_BUILD=1798858911;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -5250,29 +5250,29 @@ function gShareRR(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y
 function gShareCard(s){
   var W=1080,cv=document.createElement('canvas');cv.width=W;cv.height=W;
   var c=cv.getContext('2d'),cs=getComputedStyle(document.documentElement),v=function(k,d){var x=cs.getPropertyValue(k).trim();return x||d};
-  var bg=v('--surf','#323136'),ink=v('--ink','#e9e6df'),faint=v('--faint','#74716a'),tr=v('--track','#3b3a40'),good=v('--hgood','#496e57');
+  var bg=v('--surf','#323136'),ink=v('--ink','#e9e6df'),faint=v('--faint','#74716a'),line=v('--line','#3b3a40'),good=v('--hgood','#496e57');
   var SER='"Instrument Serif",Georgia,serif',SAN='Inter,system-ui,sans-serif',ls=function(px){if(c.letterSpacing!==undefined)c.letterSpacing=px+'px'};
   gShareRR(c,0,0,W,W,96);c.fillStyle=bg;c.fill();c.save();gShareRR(c,0,0,W,W,96);c.clip();
-  var P0=80,x=P0,y=P0;c.textBaseline='alphabetic';
+  var P0=92,x=P0,y=P0;c.textBaseline='alphabetic';
   var dt=pk(s.date).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
-  c.fillStyle=faint;c.font='500 27px '+SAN;ls(5);c.fillText('WORKOUT',x,y+22);
-  c.textAlign='right';c.fillText(dt.toUpperCase(),W-P0,y+22);c.textAlign='left';ls(0);
-  var nm=(s.name||'Workout').trim(),fs=124;
-  do{c.font='400 '+fs+'px '+SER;fs-=4}while(c.measureText(nm).width>W-2*P0&&fs>56);
-  c.fillStyle=ink;c.fillText(nm,x,y+156);
-  var gy=y+232,gap=24,cw=(W-2*P0-gap)/2,ch=(W-gy-P0-(s.prs&&s.prs.length?84:0)-gap)/2;
+  c.fillStyle=faint;c.font='500 26px '+SAN;ls(5);c.fillText(dt.toUpperCase(),x,y+20);ls(0);
+  var nm=(s.name||'Workout').trim(),fs=136;
+  do{c.font='400 '+fs+'px '+SER;fs-=4}while(c.measureText(nm).width>W-2*P0&&fs>60);
+  c.fillStyle=ink;c.fillText(nm,x,y+170);
+  var hasPR=s.prs&&s.prs.length,top=y+244,bot=W-P0-(hasPR?70:0),gw=W-2*P0,cw=gw/2,ch=(bot-top)/2;
+  c.fillStyle=line;c.fillRect(x,top,gw,3);c.fillRect(x,top+ch,gw,3);if(hasPR||true)c.fillRect(x,bot,gw,hasPR?0:0);
+  c.fillRect(x+cw-1,top,3,bot-top);
   var lifts=s.xs.filter(function(q){return q.sets.some(function(z){return z.d!==0&&z.r>0})}).length||s.xs.length;
   var st=[['TIME',s.dur?String(s.dur):'\u2014',s.dur?'min':''],['VOLUME',Math.round(gVol(s)).toLocaleString('en-US'),gU()],['SETS',String(gSetsN(s)),''],['EXERCISES',String(lifts),'']];
-  st.forEach(function(t,i){
-    var cx=x+(i%2)*(cw+gap),cy=gy+Math.floor(i/2)*(ch+gap);
-    gShareRR(c,cx,cy,cw,ch,44);c.fillStyle=tr;c.fill();
-    c.fillStyle=faint;c.font='500 26px '+SAN;ls(5);c.fillText(t[0],cx+40,cy+70);ls(0);
-    var f2=112;do{c.font='500 '+f2+'px '+SAN;f2-=4}while(c.measureText(t[1]).width>cw-80-(t[2]?110:0)&&f2>48);
-    c.fillStyle=ink;c.fillText(t[1],cx+40,cy+ch-54);
-    if(t[2]){var vw=c.measureText(t[1]).width;c.font='400 40px '+SAN;c.fillStyle=faint;c.fillText(t[2],cx+40+vw+14,cy+ch-54)}
+  var vf=124;
+  st.forEach(function(t,k){var f=vf;do{c.font='500 '+f+'px '+SAN;f-=4}while(c.measureText(t[1]).width+(t[2]?70:0)>cw-72&&f>40);if(f+4<vf)vf=f+4});
+  st.forEach(function(t,k){
+    var cx=x+(k%2)*cw+(k%2?48:0),cy=top+Math.floor(k/2)*ch;
+    c.fillStyle=faint;c.font='500 24px '+SAN;ls(5);c.fillText(t[0],cx,cy+64);ls(0);
+    c.font='500 '+vf+'px '+SAN;c.fillStyle=ink;c.fillText(t[1],cx,cy+ch-52);
+    if(t[2]){var vw=c.measureText(t[1]).width;c.font='400 38px '+SAN;c.fillStyle=faint;c.fillText(t[2],cx+vw+12,cy+ch-52)}
   });
-  if(s.prs&&s.prs.length){c.font='500 32px '+SAN;c.fillStyle=good;var pt='New PR: '+s.prs.join(', ');while(c.measureText(pt).width>W-2*P0-220&&pt.length>8)pt=pt.slice(0,-2);c.fillText(pt,x,W-P0+2)}
-  c.font='400 40px '+SER;c.fillStyle=faint;c.textAlign='right';c.fillText('Daybook',W-P0,W-P0+6);c.textAlign='left';
+  if(hasPR){c.font='500 32px '+SAN;c.fillStyle=good;var pt='New PR: '+s.prs.join(', ');while(c.measureText(pt).width>W-2*P0&&pt.length>8)pt=pt.slice(0,-2);c.fillText(pt,x,W-P0-6)}
   c.restore();
   return new Promise(function(res){cv.toBlob(function(b){res(b)},'image/png')});
 }

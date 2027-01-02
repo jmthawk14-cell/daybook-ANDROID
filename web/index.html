@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798858911;</script>
+<script>window.DAYBOOK_BUILD=1798862935;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -1254,7 +1254,7 @@ html body .gadd,html body .gtp,html body .gtp.w,html body .gtp.d,html body .gtp.
 .gsumc{margin-top:16px;padding:14px;border-radius:14px;background:var(--surf)}
 .gsh2{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .gsg{display:flex;gap:22px;flex-wrap:wrap}
-.gshimg{display:block;width:100%;height:auto;margin-top:12px;-webkit-touch-callout:default;user-select:auto}
+.gshimg{display:block;width:100%;max-width:420px;height:auto;margin:14px auto 0;-webkit-touch-callout:default;user-select:auto}
 .gsl .gsh2 .gsd{font-size:12px;color:var(--faint)}
 .gsl .gsh2 b{font-weight:500;font-size:16px}
 .grow.gsl{padding:14px;border-radius:14px;background:var(--surf)}
@@ -5248,32 +5248,30 @@ function shStTrack(){
 
 function gShareRR(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function gShareCard(s){
-  var W=1080,cv=document.createElement('canvas');cv.width=W;cv.height=W;
-  var c=cv.getContext('2d'),cs=getComputedStyle(document.documentElement),v=function(k,d){var x=cs.getPropertyValue(k).trim();return x||d};
+  var W=640,SC=2,hasPR=s.prs&&s.prs.length,H=hasPR?384:340,cv=document.createElement('canvas');cv.width=W*SC;cv.height=H*SC;
+  var c=cv.getContext('2d');c.scale(SC,SC);
+  var cs=getComputedStyle(document.documentElement),v=function(k,d){var x=cs.getPropertyValue(k).trim();return x||d};
   var bg=v('--surf','#323136'),ink=v('--ink','#e9e6df'),faint=v('--faint','#74716a'),line=v('--line','#3b3a40'),good=v('--hgood','#496e57');
   var SER='"Instrument Serif",Georgia,serif',SAN='Inter,system-ui,sans-serif',ls=function(px){if(c.letterSpacing!==undefined)c.letterSpacing=px+'px'};
-  gShareRR(c,0,0,W,W,96);c.fillStyle=bg;c.fill();c.save();gShareRR(c,0,0,W,W,96);c.clip();
-  var P0=92,x=P0,y=P0;c.textBaseline='alphabetic';
+  gShareRR(c,1,1,W-2,H-2,52);c.fillStyle=bg;c.fill();c.lineWidth=2;c.strokeStyle=line;c.stroke();
+  var P0=42,x=P0;c.textBaseline='alphabetic';
   var dt=pk(s.date).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
-  c.fillStyle=faint;c.font='500 26px '+SAN;ls(5);c.fillText(dt.toUpperCase(),x,y+20);ls(0);
-  var nm=(s.name||'Workout').trim(),fs=136;
-  do{c.font='400 '+fs+'px '+SER;fs-=4}while(c.measureText(nm).width>W-2*P0&&fs>60);
-  c.fillStyle=ink;c.fillText(nm,x,y+170);
-  var hasPR=s.prs&&s.prs.length,top=y+244,bot=W-P0-(hasPR?70:0),gw=W-2*P0,cw=gw/2,ch=(bot-top)/2;
-  c.fillStyle=line;c.fillRect(x,top,gw,3);c.fillRect(x,top+ch,gw,3);if(hasPR||true)c.fillRect(x,bot,gw,hasPR?0:0);
-  c.fillRect(x+cw-1,top,3,bot-top);
+  c.fillStyle=faint;c.font='500 15px '+SAN;ls(3);c.fillText(dt.toUpperCase(),x,50);ls(0);
+  var nm=(s.name||'Workout').trim(),fs=58;
+  do{c.font='400 '+fs+'px '+SER;fs-=2}while(c.measureText(nm).width>W-2*P0&&fs>30);
+  c.fillStyle=ink;c.fillText(nm,x,110);
+  var top=134,gw=W-2*P0,cw=gw/2,rh=84;
+  c.fillStyle=line;c.fillRect(x,top,gw,2);c.fillRect(x,top+rh,gw,2);c.fillRect(x+cw-1,top,2,rh*2);
   var lifts=s.xs.filter(function(q){return q.sets.some(function(z){return z.d!==0&&z.r>0})}).length||s.xs.length;
   var st=[['TIME',s.dur?String(s.dur):'\u2014',s.dur?'min':''],['VOLUME',Math.round(gVol(s)).toLocaleString('en-US'),gU()],['SETS',String(gSetsN(s)),''],['EXERCISES',String(lifts),'']];
-  var vf=124;
-  st.forEach(function(t,k){var f=vf;do{c.font='500 '+f+'px '+SAN;f-=4}while(c.measureText(t[1]).width+(t[2]?70:0)>cw-72&&f>40);if(f+4<vf)vf=f+4});
   st.forEach(function(t,k){
-    var cx=x+(k%2)*cw+(k%2?48:0),cy=top+Math.floor(k/2)*ch;
-    c.fillStyle=faint;c.font='500 24px '+SAN;ls(5);c.fillText(t[0],cx,cy+64);ls(0);
-    c.font='500 '+vf+'px '+SAN;c.fillStyle=ink;c.fillText(t[1],cx,cy+ch-52);
-    if(t[2]){var vw=c.measureText(t[1]).width;c.font='400 38px '+SAN;c.fillStyle=faint;c.fillText(t[2],cx+vw+12,cy+ch-52)}
+    var cx=x+(k%2)*cw+(k%2?28:0),cy=top+Math.floor(k/2)*rh;
+    c.fillStyle=faint;c.font='500 13px '+SAN;ls(2.5);c.fillText(t[0],cx,cy+26);ls(0);
+    var f=40;do{c.font='500 '+f+'px '+SAN;f-=2}while(c.measureText(t[1]).width+(t[2]?34:0)>cw-44&&f>22);
+    c.fillStyle=ink;c.fillText(t[1],cx,cy+66);
+    if(t[2]){var vw=c.measureText(t[1]).width;c.font='400 18px '+SAN;c.fillStyle=faint;c.fillText(t[2],cx+vw+7,cy+66)}
   });
-  if(hasPR){c.font='500 32px '+SAN;c.fillStyle=good;var pt='New PR: '+s.prs.join(', ');while(c.measureText(pt).width>W-2*P0&&pt.length>8)pt=pt.slice(0,-2);c.fillText(pt,x,W-P0-6)}
-  c.restore();
+  if(hasPR){c.font='500 17px '+SAN;c.fillStyle=good;var pt='New PR: '+s.prs.join(', ');while(c.measureText(pt).width>W-2*P0&&pt.length>8)pt=pt.slice(0,-2);c.fillText(pt,x,top+rh*2+40)}
   return new Promise(function(res){cv.toBlob(function(b){res(b)},'image/png')});
 }
 function gShareOpen(s){

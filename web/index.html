@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798850152;</script>
+<script>window.DAYBOOK_BUILD=1798852669;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -1251,9 +1251,12 @@ html body .gadd,html body .gtp,html body .gtp.w,html body .gtp.d,html body .gtp.
 #app[data-v=gym] .gadd.gm{padding:8px 16px}
 #app[data-v=gym] .gtp{height:28px;font-size:13px}
 .gquick{width:100%;margin-top:18px;padding:13px}
-.gsumc{margin-top:16px;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--khaki) 18%,var(--surf))}
+.gsumc{margin-top:16px;padding:14px;border-radius:14px;background:var(--surf)}
 .gsh2{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .gsg{display:flex;gap:22px;flex-wrap:wrap}
+.gsl .gsh2 .gsd{font-size:12px;color:var(--faint)}
+.gsl .gsh2 b{font-weight:500;font-size:16px}
+.grow.gsl{padding:14px;border-radius:14px;background:var(--surf)}
 .gprs{margin:10px 0 0;font-size:13px;color:var(--khaki)}
 .gnt{font-size:12px;color:var(--faint);font-style:italic}
 .gxr{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -2944,7 +2947,7 @@ var GYMX={
   'Full body':['Power Clean','Hang Clean','Clean and Jerk','Snatch','Thruster','Kettlebell Swing','Turkish Get-Up','Burpee','Sled Push','Sled Pull','Trap Bar Deadlift','Man Maker','Medicine Ball Slam']
 };
 var GDN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],GDO=[0,1,2,3,4,5,6];
-var GYA=['gm-scan','bc-go','bc-cam','bc-basis','bc-use','gs-rest-tg','gh-sw','gh-tow','gh-addr','gs-lr','grp-set','grp-adj','grp-def','grp-close','gs-rep','gxe-new','gxe-edit','gxe-cancel','gxe-m','gxe-m2','gxm','gxe-save','gxe-del','gxe-restore','gxe-all','wk-resume','wk-home','gtd-hide','gs-ss','gtab','gmd','gunit','gwb-new','gwb-edit','gwb-del','gwb-save','gwrep','gwday','gwx-del','gwx-st','grb-new','grb-edit','grb-del','grb-save','grb-on','grbon','gback','gtd-go','gip-open','gip-prev','gip-go','gstart','gquick','gresume','gs-set','gs-add','gs-rm','gs-xdel','gs-pick','gs-finish','gs-cancel','gs-type','gs-prev','gs-rest','gs-rest-adj','gs-rest-skip','gsum-x','gx-open','gp-open','gp-close','gpm','gp-add','gp-custom','gh-open','gh-del','gm-add','gm-del','gm-re','gt-edit','gt-save'];
+var GYA=['gs-time','gh-time','gtm-save','gm-scan','bc-go','bc-cam','bc-basis','bc-use','gs-rest-tg','gh-sw','gh-tow','gh-addr','gs-lr','grp-set','grp-adj','grp-def','grp-close','gs-rep','gxe-new','gxe-edit','gxe-cancel','gxe-m','gxe-m2','gxm','gxe-save','gxe-del','gxe-restore','gxe-all','wk-resume','wk-home','gtd-hide','gs-ss','gtab','gmd','gunit','gwb-new','gwb-edit','gwb-del','gwb-save','gwrep','gwday','gwx-del','gwx-st','grb-new','grb-edit','grb-del','grb-save','grb-on','grbon','gback','gtd-go','gip-open','gip-prev','gip-go','gstart','gquick','gresume','gs-set','gs-add','gs-rm','gs-xdel','gs-pick','gs-finish','gs-cancel','gs-type','gs-prev','gs-rest','gs-rest-adj','gs-rest-skip','gsum-x','gx-open','gp-open','gp-close','gpm','gp-add','gp-custom','gh-open','gh-del','gm-add','gm-del','gm-re','gt-edit','gt-save'];
 function gU(){return P.gu==='kg'?'kg':'lb'}
 function gCustom(){return S.gym.filter(function(x){return x.k==='x'})}
 function gOv(){return S.gym.filter(function(x){return x.k==='xo'})}
@@ -3051,6 +3054,7 @@ function vGym(){
 }
 /* ----- lifts ----- */
 function gDowTom(){return (new Date(TODAY+'T12:00:00').getDay()+1)%7}
+function gHOpen(s){return '<div class="ghx">'+s.xs.map(function(x){return '<div class="ghl"><b>'+esc(x.n)+(x.ss?' <i class="gss">SS'+x.ss+'</i>':'')+(x.reps?' <i class="gpl2">plan '+x.sets.length+'\u00D7'+esc(x.reps)+'</i>':'')+'</b><span>'+x.sets.map(function(z){return (z.d===0?'\u25CB ':'')+(GTL[z.t]?GTL[z.t]+' ':'')+gN(z.w)+'\u00D7'+z.r}).join('  ')+'</span></div>'+(x.note?'<div class="gnt">'+esc(x.note)+'</div>':'')}).join('')+gHAct(s)+'<div class="shrow"><button class="pill ghost sm" data-act="gh-time" data-id="'+s.id+'">Edit time</button>'+armBtn('gh'+s.id,'gh-del',s.id,'Delete session')+'</div></div>';}
 function gHAct(s){
   if(s.wid&&gW().some(function(w){return w.id===s.wid}))return '';
   var o='<div class="ghact"><button class="pill sm" data-act="gh-sw" data-id="'+s.id+'">Save as workout</button><button class="pill ghost sm" data-act="gh-tow" data-id="'+s.id+'">'+(ui.ghr===s.id?'Close':'Add to routine')+'</button></div>';
@@ -3104,10 +3108,11 @@ function gLifts(){
   var ss=gSess(),bt=gBest(),bk=Object.keys(bt).sort(function(a,b){return bt[b].e-bt[a].e}).slice(0,6);
   out+=gSec('History',ss.length?ss.length+' session'+(ss.length===1?'':'s'):0,'<button class="pbtn" data-act="gunit">'+gU()+' \u21C4</button>','ghi');if(!colOn('ghi')){
   if(ss.length){
-    out+='<ul class="glist">'+ss.slice(0,ui.gh==='all'?999:8).map(function(s){
+    out+='<ul class="glist">'+ss.slice(0,ui.gh==='all'?999:8).map(function(s,si){
       var open=ui.gho===s.id;
+      if(si===0)return '<li class="grow col gsl"><button class="ghd" data-act="gh-open" data-id="'+s.id+'" aria-expanded="'+open+'"><div class="gsh2"><b>'+esc(s.name)+'</b><span class="gsd">'+short(s.date)+'</span></div><div class="gsg"><div class="gst"><span>Time</span><b>'+(s.dur?s.dur+' min':'\u2014')+'</b></div><div class="gst"><span>Volume</span><b>'+Math.round(gVol(s)).toLocaleString('en-US')+' '+gU()+'</b></div><div class="gst"><span>Sets</span><b>'+gSetsN(s)+'</b></div></div>'+(s.prs&&s.prs.length?'<p class="gprs">New PR: '+s.prs.map(esc).join(', ')+'</p>':'')+'</button>'+(open?gHOpen(s):'')+'</li>';
       return '<li class="grow col"><button class="ghd" data-act="gh-open" data-id="'+s.id+'" aria-expanded="'+open+'"><div class="grm"><b>'+esc(s.name)+'</b><span>'+short(s.date)+(s.dur?' \u00B7 '+s.dur+' min':'')+' \u00B7 '+gSetsN(s)+' sets \u00B7 '+Math.round(gVol(s)).toLocaleString('en-US')+' '+gU()+'</span></div></button>'
-        +(open?'<div class="ghx">'+s.xs.map(function(x){return '<div class="ghl"><b>'+esc(x.n)+(x.ss?' <i class="gss">SS'+x.ss+'</i>':'')+(x.reps?' <i class="gpl2">plan '+x.sets.length+'\u00D7'+esc(x.reps)+'</i>':'')+'</b><span>'+x.sets.map(function(z){return (z.d===0?'\u25CB ':'')+(GTL[z.t]?GTL[z.t]+' ':'')+gN(z.w)+'\u00D7'+z.r}).join('  ')+'</span></div>'+(x.note?'<div class="gnt">'+esc(x.note)+'</div>':'')}).join('')+gHAct(s)+'<div class="shrow">'+armBtn('gh'+s.id,'gh-del',s.id,'Delete session')+'</div></div>':'')+'</li>';
+        +(open?gHOpen(s):'')+'</li>';
     }).join('')+'</ul>';
     if(ss.length>8&&ui.gh!=='all')out+='<div class="shrow"><button class="pill ghost sm" data-act="gh-open" data-id="__all">Show all sessions</button></div>';
   }else out+='<p class="empty">Nothing yet.</p>';
@@ -3347,7 +3352,7 @@ function gSs(){
   var s=ui.gs,u=gU(),rl=gRestLen();
   if(!s.st)s.st=Date.now();
   var out='<div class="gbh"><button class="pbtn" data-act="gback">\u2039 Lifts</button><input class="gsname" id="gsname" data-gi="sname" value="'+esc(s.name)+'" maxlength="60" placeholder="Workout name" autocomplete="off" aria-label="Workout name, tap to rename"></div>';
-  out+='<div class="gbar"><div class="gst"><span>Duration</span><b id="gtime">'+gFmtT(Date.now()-s.st)+'</b></div><div class="gst"><span>Volume</span><b>'+Math.round(gVol(s)).toLocaleString('en-US')+' '+u+'</b></div><div class="gst"><span>Sets</span><b>'+gSetsDone(s)+'</b></div><div class="gst rb"><span>Rest timer</span><div class="grt"><button class="grl'+(rl?'':' off')+'" data-act="gs-rest" aria-label="Change rest length">'+gFmtT(gRestSet()*1000)+'</button><button class="gsw'+(rl?' on':'')+'" data-act="gs-rest-tg" role="switch" aria-checked="'+(!!rl)+'" aria-label="Rest timer on or off"><i></i></button></div></div>';
+  out+='<div class="gbar"><button class="gst" data-act="gs-time" aria-label="Edit workout time"><span>Duration</span><b id="gtime">'+gFmtT(Date.now()-s.st)+'</b></button><div class="gst"><span>Volume</span><b>'+Math.round(gVol(s)).toLocaleString('en-US')+' '+u+'</b></div><div class="gst"><span>Sets</span><b>'+gSetsDone(s)+'</b></div><div class="gst rb"><span>Rest timer</span><div class="grt"><button class="grl'+(rl?'':' off')+'" data-act="gs-rest" aria-label="Change rest length">'+gFmtT(gRestSet()*1000)+'</button><button class="gsw'+(rl?' on':'')+'" data-act="gs-rest-tg" role="switch" aria-checked="'+(!!rl)+'" aria-label="Rest timer on or off"><i></i></button></div></div>';
   if(ui.grest)out+='<div class="grest"><span>Resting</span><b id="grtime">'+gFmtT(ui.grest.end-Date.now())+'</b><button class="pbtn" data-act="gs-rest-adj" data-d="-15">\u221215</button><button class="pbtn" data-act="gs-rest-adj" data-d="15">+15</button><button class="pbtn" data-act="gs-rest-skip">Skip</button></div>';
   out+='</div>';
   if(ui.grp&&ui.grp.i==null)out+=gRestPop();
@@ -3394,6 +3399,7 @@ function gFinish(){
   });
   if(!any){toast('Tick off at least one set first');return}
   var dur=Math.max(1,Math.round((Date.now()-(s.st||Date.now()))/60000)),rec={id:uid(),k:'s',date:s.date,t:Date.now(),wid:s.wid||'',name:(s.name||'').trim()||'Quick workout',dur:dur,xs:xs};
+  if(prs&&prs.length)rec.prs=prs.slice();
   S.glog.push(rec);
   persist('glog');ui.gsum={dur:dur,vol:gVol(rec),sets:gSetsN(rec),prs:prs};
   ui.gs=null;ui.gv='';ui.gp=null;ui.grest=null;gDraftSave();render();window.scrollTo(0,0);
@@ -3522,6 +3528,20 @@ function gymAct(a,el){
   else if(a==='gxe-del'){arm('gxd',function(){gXDel()})}
   else if(a==='gxe-restore'){gXRestore()}
   else if(a==='gxe-all'){S.gym=S.gym.filter(function(z){return !(z.k==='xo'&&z.del)});persist('gym');toast('Restored deleted exercises');render()}
+  else if(a==='gs-time'){if(ui.gs){ui.gtm={k:'live',min:Math.max(1,Math.round((Date.now()-(ui.gs.st||Date.now()))/60000))};ui.sheet='gtime';sheetRender()}}
+  else if(a==='gh-time'){var hs=S.glog.filter(function(z){return z.id===id})[0];if(hs){ui.gtm={k:'hist',id:id,min:hs.dur||60,date:hs.date};ui.sheet='gtime';sheetRender()}}
+  else if(a==='gtm-save'){
+    var gm=ui.gtm,mi=document.getElementById('gtm_min'),mn=Math.round(parseFloat(mi&&mi.value));
+    if(!gm)return;
+    if(!(mn>=1&&mn<=1440)){toast('Enter minutes from 1 to 1440');return}
+    if(gm.k==='live'&&ui.gs){ui.gs.st=Date.now()-mn*60000;gDraftSave()}
+    else{
+      var hs2=S.glog.filter(function(z){return z.id===gm.id})[0],di=document.getElementById('gtm_date'),dv2=di&&di.value;
+      if(!hs2)return;
+      if(dv2&&/^\d{4}-\d\d-\d\d$/.test(dv2))hs2.date=dv2;
+      hs2.dur=mn;persist('glog');
+    }
+    ui.gtm=null;ui.sheet=null;sheetRender();render();toast('Time updated')}
   else if(a==='gs-finish'){gFinish()}
   else if(a==='wk-resume'){ui.view='gym';ui.gt='lifts';ui.gv='ss';render();window.scrollTo(0,0)}
   else if(a==='wk-home'){var ht=document.querySelector('.nav [data-v="today"]');if(ht)ht.click();else{ui.view='today';render()}window.scrollTo(0,0)}
@@ -5222,6 +5242,13 @@ function shStTrack(){
   pool.forEach(function(x){out+='<div class="jpo'+(sel[x.pkg]?' on':'')+'"><button class="jpob" data-act="st-tg" data-id="'+esc(x.pkg)+'"><span class="jpr"></span><span class="jpl"><b>'+esc(x.name)+'</b><i>'+stFmt(x.ms)+' in the last 30 days</i></span></button></div>'});
   return out+'</div><div style="margin-top:16px"><button class="pill" data-act="st-trdone">Done</button></div>';
 }
+function shGTime(){
+  var g=ui.gtm||{},h=g.k==='hist';
+  return shHead('Workout time')+'<p class="jpn">'+(h?'Change how long this session took, or the day it happened.':'Set how long this workout has been going. Use it if you forgot to start or finish on time.')+'</p>'
+   +'<label class="bkl" style="display:flex;gap:10px;align-items:center;margin:12px 0">Length in minutes <input class="in" id="gtm_min" data-keep type="number" min="1" max="1440" step="1" inputmode="numeric" value="'+esc(g.min||'')+'" style="width:96px"></label>'
+   +(h?'<label class="bkl" style="display:flex;gap:10px;align-items:center;margin:12px 0">Date <input class="in" id="gtm_date" data-keep type="date" value="'+esc(g.date||'')+'"></label>':'')
+   +'<div class="shrow" style="margin-top:14px"><button class="pill" data-act="gtm-save">Save</button><button class="pill ghost" data-act="sheet-close">Cancel</button></div>';
+}
 function shStPop(){return shHead('Screen time')+vReview('st')+'<div style="margin-top:16px"><button class="pill" data-act="sheet-close">Done</button></div>'}
 function stPill(){
   var b=document.getElementById('rvb');if(!b)return;
@@ -5334,7 +5361,7 @@ function sheetRender(){
   var keep={};
   el.querySelectorAll('[data-keep]').forEach(function(x){keep[x.id]=x.value});
   var fid=document.activeElement&&document.activeElement.id&&el.contains(document.activeElement)?document.activeElement.id:'';
-  var body=ui.sheet==='clock'?shClock():ui.sheet==='theme'?shTheme():ui.sheet==='weather'?shWeather():ui.sheet==='sync'?shSync():ui.sheet==='timp'?shImport():ui.sheet==='timpErr'?shImportErr():ui.sheet==='tarr'?shArrange():ui.sheet==='reset'?shReset():ui.sheet==='inst'?shInstall():ui.sheet==='invite'?shInvite():ui.sheet==='welc'?shWelcome():ui.sheet==='impst'?shImpSteps():ui.sheet==='stpop'?shStPop():ui.sheet==='scan'?shScan():ui.sheet==='sttrack'?shStTrack():ui.sheet==='jpick'?shJPick():ui.sheet==='jpedit'?shJPedit():shRing();
+  var body=ui.sheet==='clock'?shClock():ui.sheet==='theme'?shTheme():ui.sheet==='weather'?shWeather():ui.sheet==='sync'?shSync():ui.sheet==='timp'?shImport():ui.sheet==='timpErr'?shImportErr():ui.sheet==='tarr'?shArrange():ui.sheet==='reset'?shReset():ui.sheet==='inst'?shInstall():ui.sheet==='invite'?shInvite():ui.sheet==='welc'?shWelcome():ui.sheet==='impst'?shImpSteps():ui.sheet==='gtime'?shGTime():ui.sheet==='stpop'?shStPop():ui.sheet==='scan'?shScan():ui.sheet==='sttrack'?shStTrack():ui.sheet==='jpick'?shJPick():ui.sheet==='jpedit'?shJPedit():shRing();
   var oldSh=el.querySelector('.sheet'),stOld=oldSh?oldSh.scrollTop:0,stEl=el.scrollTop,sameSh=oldSh&&el.dataset.sh===String(ui.sheet);
   el.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+body+'</div>';
   el.dataset.sh=String(ui.sheet);

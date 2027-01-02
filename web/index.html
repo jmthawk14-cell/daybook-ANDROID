@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <script>try{var _t=JSON.parse(localStorage.getItem('daybook.prefs.v1')||'{}').theme;if(_t&&/^#[0-9a-f]{6}$/i.test(_t.bg)){document.documentElement.style.background=_t.bg}}catch(e){}</script>
-<script>window.DAYBOOK_BUILD=1798849257;</script>
+<script>window.DAYBOOK_BUILD=1798849632;</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -1209,6 +1209,8 @@ body.gcmp .gx .gnum,body.gcmp .gx .x{display:none!important}
 .gset.dn{background:color-mix(in srgb,var(--hgood) 16%,transparent)}
 .gset.dn>*:not(.ck){opacity:.45;transition:opacity .2s}
 .gset.dn .gin{color:var(--mute)}
+.gset.dn:focus-within>*:not(.ck){opacity:1}
+.gset.dn:focus-within .gin{color:var(--ink)}
 .gset.gsh{padding-top:0;padding-bottom:0}
 .gtp{height:30px;border-radius:8px;background:var(--track);color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
 .gtp.w{color:var(--khaki)}.gtp.d{color:var(--item)}.gtp.f{color:var(--hbad)}
